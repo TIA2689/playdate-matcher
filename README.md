@@ -3,7 +3,7 @@ Repository for Python Project (551 -C)
 **Pet Pal Playdate Matcher – Team 8**
 
 A Python-based system that helps pets find suitable friends for safe, fun, personality-compatible playdates.
-Built by Titir & Elif.
+Built by **Titir** & **Elif**.
 
 **Overview**
 
@@ -14,18 +14,22 @@ Users can either:
 
 2. Let the algorithm recommend a pet friend + activity + possible playdate location.
 
-The app runs through a Dash web interface, uses Pandas for all data handling, and stores information in an SQLite database.
+The app runs through a **Dash web interface**, uses **Pandas** for all data handling, and stores information in an **SQLite** database.
 
+```
 /data/
     users.csv
     pets.csv
     locations.csv
+
 /database/
     playdate.db
+
 /src/
-    app.py                 # Dash GUI
-    match_algorithm.py     # Core matching logic
-    data_loader.py         # Imports & cleaning
+    app.py                  # Dash GUI
+    match_algorithm.py      # Matching logic
+    data_loader.py          # Imports & cleaning
     utils.py
-    
+```
+
 README.md
