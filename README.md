@@ -26,10 +26,12 @@ The app runs through a **Dash web interface**, uses **Pandas** for all data hand
     playdate.db
 
 /src/
-    app.py                  # Dash GUI
-    match_algorithm.py      # Matching logic
-    data_loader.py          # Imports & cleaning
-    utils.py
+    app.py              # Dash GUI + layout + callbacks
+    match_algorithm.py  # Compatibility scoring + match ranking
+    data_loader.py      # DB managers, CSV/SQL loaders, data prep
+    models.py           # Pet, User, Location classes (data models)
+    utils.py            # Small helper functions
+
 ```
 
 README.md
