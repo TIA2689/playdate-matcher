@@ -10,9 +10,17 @@ import functools
 import os
 import sys
 
-#  DASH APPLICATION SETUP 
+# elif update
+from data_loader import PetManager, LocationManager, UserManager
 
-app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN])
+PET_MGR = PetManager()
+LOC_MGR = LocationManager()
+USER_MGR = UserManager()
+
+#  DASH APPLICATION SETUP
+
+app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN],
+                suppress_callback_exceptions=True)
 server = app.server
 
 CUSTOM_CSS = """
@@ -31,9 +39,9 @@ app_data: Dict[str, Any] = {
 }
 
 
-#  PAGE LAYOUTS 
+#  PAGE LAYOUTS
 
-#  Authentication Layouts (Login/Signup) 
+#  Authentication Layouts (Login/Signup)
 
 def login_layout():
     return dbc.Container([
@@ -41,17 +49,238 @@ def login_layout():
         html.H3("Welcome Back! 🐕", className="mb-4 text-center"),
         dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
             html.H4("Login", className="card-title"),
-            dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1, max=1000),
+            dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1,
+                      max=1000),
             dbc.Input(id="login-password", type="password", placeholder="Password (ignored)", className="mb-3"),
             dbc.Button("Login", id="login-button", color="primary", className="w-100 mb-3"),
             html.Div(id="login-output", className="text-center mb-2"),
             html.Hr(),
-            dbc.Button("Don't have an account? Sign Up", id="goto-signup-button", color="secondary", outline=True, className="w-100"),
+            dbc.Button("Don't have an account? Sign Up", id="goto-signup-button", color="secondary", outline=True,
+                       className="w-100"),
         ]), className="p-4"), width=6, lg=4, className="mx-auto"))
     ], className="mt-5")
 
 
-#  Main App Layout Shell 
+def signup_layout():
+    return dbc.Container([
+        html.H1("🐾 Pawsome Playdates", className="main-header"),
+        html.H3("Join Us! 🐕", className="mb-4 text-center"),
+        dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
+            html.H4("Create Your Account", className="card-title"),
+
+            # Personal Information
+            html.H6("Personal Information", className="mt-3 mb-2"),
+            dbc.Input(id="signup-first-name", type="text", placeholder="First Name", className="mb-2"),
+            dbc.Input(id="signup-last-name", type="text", placeholder="Last Name", className="mb-2"),
+            dbc.Input(id="signup-email", type="text", placeholder="email", className="mb-2"),
+            dbc.Input(id="signup-dob", type="number", placeholder="Date of Birth (YYYYMMDD, e.g., 19900515)",
+                      className="mb-2", min=19000101, max=20241231),
+            dbc.Select(
+                id="signup-gender", placeholder="Gender",
+                options=[
+                    {"label": "Select Gender", "value": "", "disabled": True},
+                    {"label": "Female", "value": "Female"},
+                    {"label": "Male", "value": "Male"},
+                    {"label": "Prefer not to answer", "value": "Prefer not to answer"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+            dbc.Input(id="signup-contact", type="tel", placeholder="Phone Number (10 digits)", className="mb-2",
+                      maxLength=10, pattern="[0-9]{10}"),
+            dbc.Select(
+                id="signup-location",placeholder="Location",
+                options=[
+                    {"label": "Select Hoboken Neighborhood", "value": "", "disabled": True},
+                    {"label": "Castle Point", "value": "Castle Point"},
+                    {"label": "Church Square Park", "value": "Church Square Park"},
+                    {"label": "Downtown", "value": "Downtown"},
+                    {"label": "Midtown", "value": "Midtown"},
+                    {"label": "Uptown", "value": "Uptown"},
+                    {"label": "Northwest", "value": "Northwest"}
+                ],
+                value="",
+                className="mb-3"
+            ),
+
+            # Background Information
+            html.H6("Background", className="mt-3 mb-2"),
+            dbc.Select(
+                id="signup-education", placeholder="Education Background",
+                options=[
+                    {"label": "Education Level", "value": "", "disabled": True},
+                    {"label": "High School", "value": "High School"},
+                    {"label": "Bachelor", "value": "Bachelor"},
+                    {"label": "Master", "value": "Master"},
+                    {"label": "PhD", "value": "PhD"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+            dbc.Select(
+                id="signup-diet", placeholder="Dietary Preference",
+                options=[
+                    {"label": "Dietary Preference", "value": "", "disabled": True},
+                    {"label": "Regular", "value": "Regular"},
+                    {"label": "Pescatarian", "value": "Pescatarian"},
+                    {"label": "Vegetarian", "value": "Vegetarian"},
+                    {"label": "Vegan", "value": "Vegan"},
+                    {"label": "Keto", "value": "Keto"}
+                ],
+                value="",
+                className="mb-3"
+            ),
+
+            # Pet Information
+            html.H6("Pet Information", className="mt-3 mb-2"),
+            dbc.Select(
+                id="signup-num-pets", placeholder="Number of Pets",
+                options=[
+                    {"label": "Number of Pets", "value": "", "disabled": True},
+                    {"label": "1", "value": 1},
+                    {"label": "2", "value": 2},
+                    {"label": "3", "value": 3},
+                    {"label": "4+", "value": 4}
+                ],
+                value="",
+                className="mb-2"
+            ),
+            dbc.Select(
+                id="signup-first-time-owner", placeholder="First Time Owner?",
+                options=[
+                    {"label": "First Time Owner?", "value": "", "disabled": True},
+                    {"label": "Yes", "value": "Yes"},
+                    {"label": "No", "value": "No"}
+                ],
+                value="",
+                className="mb-3"
+            ),
+
+            # Introduction Essay
+            html.H6("Tell Us About Yourself", className="mt-3 mb-2"),
+            dbc.Textarea(
+                id="signup-intro-essay",
+                placeholder="Introduce yourself and your pet(s)... (max 300 words)",
+                className="mb-2",
+                style={'minHeight': '120px'},
+                maxLength=2000
+            ),
+            html.Small(id="essay-word-count", className="text-muted mb-3"),
+
+            # Privacy Settings
+            html.H6("Privacy", className="mt-3 mb-2"),
+            dbc.Select(
+                id="signup-hide-name",  placeholder="Hide My Last Name?",
+                options=[
+                    {"label": "Hide My Last Name?", "value": "", "disabled": True},
+                    {"label": "Yes, keep it private", "value": "Yes"},
+                    {"label": "No, show my name", "value": "No"}
+                ],
+                value="",
+                className="mb-3"
+            ),
+
+            # Password
+            html.H6("Security", className="mt-3 mb-2"),
+            dbc.Input(id="signup-password", type="password", placeholder="Password", className="mb-2"),
+            dbc.Input(id="signup-password-confirm", type="password", placeholder="Confirm Password", className="mb-3"),
+
+            dbc.Button("Sign Up", id="signup-button", color="primary", className="w-100 mb-3"),
+            html.Div(id="signup-output", className="text-center mb-2"),
+            html.Hr(),
+            dbc.Button("Already have an account? Login", id="goto-login-button", color="secondary", outline=True,
+                       className="w-100"),
+        ]), className="p-4"), width=8, lg=6, className="mx-auto"))
+    ], className="mt-5", style={'maxHeight': '90vh', 'overflowY': 'auto'})
+
+
+def pet_registration_layout(user_name: str):
+    """Pet registration form after user signup"""
+    return dbc.Container([
+        html.H1("🐾 Register Your Pet", className="main-header"),
+        html.H3(f"Almost done, {user_name}! Tell us about your furry friend 🐕", className="mb-4 text-center"),
+        dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
+            html.H4("Pet Information", className="card-title"),
+
+            dbc.Input(id="pet-name", type="text", placeholder="Pet Name", className="mb-2"),
+            dbc.Input(id="pet-age", type="number", placeholder="Pet Age (years)", className="mb-2", min=0, max=25,
+                      step=0.5),
+
+            dbc.Select(
+                id="pet-gender",
+                options=[
+                    {"label": "Pet Gender", "value": "", "disabled": True},
+                    {"label": "Female", "value": "Female"},
+                    {"label": "Male", "value": "Male"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+
+            dbc.Input(id="pet-breed", type="text", placeholder="Pet Breed", className="mb-2"),
+            dbc.Input(id="pet-color", type="text", placeholder="Pet Color", className="mb-2"),
+
+            dbc.Select(
+                id="pet-behavior",
+                options=[
+                    {"label": "Pet Behavior", "value": "", "disabled": True},
+                    {"label": "Friendly", "value": "Friendly"},
+                    {"label": "Not Friendly", "value": "Not Friendly"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+
+            dbc.Select(
+                id="pet-size",
+                options=[
+                    {"label": "Pet Size", "value": "", "disabled": True},
+                    {"label": "Small", "value": "small"},
+                    {"label": "Medium", "value": "medium"},
+                    {"label": "Large", "value": "large"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+
+            dbc.Select(
+                id="pet-health",
+                options=[
+                    {"label": "Good Health?", "value": "", "disabled": True},
+                    {"label": "Yes", "value": "Yes"},
+                    {"label": "No", "value": "No"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+
+            dbc.Select(
+                id="pet-fur-length",
+                options=[
+                    {"label": "Fur Length", "value": "", "disabled": True},
+                    {"label": "Small", "value": "small"},
+                    {"label": "Medium", "value": "medium"},
+                    {"label": "Large", "value": "large"},
+                    {"label": "Wirehaired", "value": "wirehaired"}
+                ],
+                value="",
+                className="mb-2"
+            ),
+
+            dbc.Textarea(
+                id="pet-description",
+                placeholder="Tell us about your dog... (personality, habits, favorite activities)",
+                className="mb-3",
+                style={'minHeight': '100px'}
+            ),
+
+            dbc.Button("Complete Registration", id="pet-registration-button", color="primary", className="w-100 mb-3"),
+            html.Div(id="pet-registration-output", className="text-center mb-2"),
+
+        ]), className="p-4"), width=6, lg=5, className="mx-auto"))
+    ], className="mt-5")
+
+#  Main App Layout Shell
 
 def create_main_layout(user_data: Dict[str, Any], current_page: str):
     """Generates the main authenticated app layout with sidebar and content."""
@@ -61,10 +290,14 @@ def create_main_layout(user_data: Dict[str, Any], current_page: str):
         html.Hr(),
         dbc.Nav([
             dbc.NavLink("🏠 Home", href="/", active=(current_page == 'home'), id="nav-home", n_clicks=0),
-            dbc.NavLink("🐕 Find Matches", href="/matches", active=(current_page == 'matches'), id="nav-matches", n_clicks=0),
-            dbc.NavLink("⭐ Favorites", href="/favorites", active=(current_page == 'favorites'), id="nav-favorites", n_clicks=0),
-            dbc.NavLink("📅 My Playdates", href="/playdates", active=(current_page == 'playdates'), id="nav-playdates", n_clicks=0),
-            dbc.NavLink("📍 Locations", href="/locations", active=(current_page == 'locations'), id="nav-locations", n_clicks=0),
+            dbc.NavLink("🐕 Find Matches", href="/matches", active=(current_page == 'matches'), id="nav-matches",
+                        n_clicks=0),
+            dbc.NavLink("⭐ Favorites", href="/favorites", active=(current_page == 'favorites'), id="nav-favorites",
+                        n_clicks=0),
+            dbc.NavLink("📅 My Playdates", href="/playdates", active=(current_page == 'playdates'), id="nav-playdates",
+                        n_clicks=0),
+            dbc.NavLink("📍 Locations", href="/locations", active=(current_page == 'locations'), id="nav-locations",
+                        n_clicks=0),
             dbc.NavLink("👤 Profile", href="/profile", active=(current_page == 'profile'), id="nav-profile", n_clicks=0),
         ], vertical=True, pills=True, className="mb-4"),
         html.Hr(),
@@ -77,16 +310,17 @@ def create_main_layout(user_data: Dict[str, Any], current_page: str):
     return dbc.Row([sidebar, content, hidden_link_click], className="g-0")
 
 
-#  Content Page Implementations 
+#  Content Page Implementations
 
 def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
     """Find matches page layout, pulling live user pet data."""
     user_id = user_data['S_NO']
     user_pet = PET_MGR.get_user_pet(user_id)
-    
+
     if user_pet is None:
-        return dbc.Alert("No pet found for your account (ID: {}). Please register a pet!".format(user_id), color="warning")
-        
+        return dbc.Alert("No pet found for your account (ID: {}). Please register a pet!".format(user_id),
+                         color="warning")
+
     pet_info_card = dbc.Card(dbc.CardBody([
         html.H5("🐾 Your Pet: {}".format(user_pet.name), className="card-title"),
         html.P("Breed: {}".format(user_pet.breed)),
@@ -99,10 +333,14 @@ def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
     filter_section = html.Div([
         html.H3("🎛️ Advanced Filters"),
         dbc.Row([
-            dbc.Col(dcc.Dropdown(id="filter-behavior", options=["All", "Friendly", "Not Friendly"], value="All", placeholder="Behavior"), md=3),
-            dbc.Col(dcc.Dropdown(id="filter-size", options=["All", "small", "medium", "large"], value="All", placeholder="Size"), md=3),
-            dbc.Col(dbc.Input(id="filter-min-age", type="number", value=0.0, min=0.0, max=15.0, placeholder="Min Age"), md=3),
-            dbc.Col(dbc.Input(id="filter-max-age", type="number", value=15.0, min=0.0, max=15.0, placeholder="Max Age"), md=3),
+            dbc.Col(dcc.Dropdown(id="filter-behavior", options=["All", "Friendly", "Not Friendly"], value="All",
+                                 placeholder="Behavior"), md=3),
+            dbc.Col(dcc.Dropdown(id="filter-size", options=["All", "small", "medium", "large"], value="All",
+                                 placeholder="Size"), md=3),
+            dbc.Col(dbc.Input(id="filter-min-age", type="number", value=0.0, min=0.0, max=15.0, placeholder="Min Age"),
+                    md=3),
+            dbc.Col(dbc.Input(id="filter-max-age", type="number", value=15.0, min=0.0, max=15.0, placeholder="Max Age"),
+                    md=3),
         ], className="mb-4"),
         dbc.Button("🔍 Find Matches", id="find-matches-button", color="primary", className="w-100 mb-4"),
     ])
@@ -114,83 +352,128 @@ def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
         dcc.Loading(id="loading-matches", children=html.Div(id="matches-output"))
     ])
 
+
 def home_content(store_data: Dict[str, Any]):
     # Get raw data for statistics (efficiently loaded once)
     pets_data = PET_MGR.get_all_pets_data()
     locations_data = LOC_MGR.get_all_locations_data()
-    
+
     pets_df = pd.DataFrame(pets_data)
     locations_df = pd.DataFrame(locations_data)
-    
+
     total_pets = len(pets_df) if not pets_df.empty else 0
     friendly_pets = len(pets_df[pets_df['PET_BEHAVIOUR'] == 'Friendly']) if not pets_df.empty else 0
     dog_parks = len(locations_df[locations_df['DOG_PARK'] == 1]) if not locations_df.empty else 0
     my_favorites = len(store_data.get('favorites', []))
-    
+
     stats_cards = dbc.Row([
         dbc.Col(dbc.Card(dbc.CardBody([html.H5("Total Pets"), html.H2(total_pets)]), color="info", outline=True), md=3),
-        dbc.Col(dbc.Card(dbc.CardBody([html.H5("Friendly Pets"), html.H2(friendly_pets)]), color="success", outline=True), md=3),
-        dbc.Col(dbc.Card(dbc.CardBody([html.H5("Dog Parks"), html.H2(dog_parks)]), color="warning", outline=True), md=3),
-        dbc.Col(dbc.Card(dbc.CardBody([html.H5("My Favorites"), html.H2(my_favorites)]), color="danger", outline=True), md=3),
+        dbc.Col(
+            dbc.Card(dbc.CardBody([html.H5("Friendly Pets"), html.H2(friendly_pets)]), color="success", outline=True),
+            md=3),
+        dbc.Col(dbc.Card(dbc.CardBody([html.H5("Dog Parks"), html.H2(dog_parks)]), color="warning", outline=True),
+                md=3),
+        dbc.Col(dbc.Card(dbc.CardBody([html.H5("My Favorites"), html.H2(my_favorites)]), color="danger", outline=True),
+                md=3),
     ], className="mb-4")
-    
-    return html.Div([html.H1("🐾 Dashboard", className="main-header"), stats_cards, html.P("... Charts and Quick Actions Go Here ...")])
+
+    return html.Div([html.H1("🐾 Dashboard", className="main-header"), stats_cards,
+                     html.P("... Charts and Quick Actions Go Here ...")])
+
 
 def content_placeholder(title: str):
-    return html.Div([html.H1(title, className="main-header"), dbc.Alert(f"Content for {title} page is implemented in the router but the detailed layout is a placeholder.", color="warning")])
+    return html.Div([html.H1(title, className="main-header"), dbc.Alert(
+        f"Content for {title} page is implemented in the router but the detailed layout is a placeholder.",
+        color="warning")])
 
 
-#  MAIN LAYOUT AND ROUTING 
+#  MAIN LAYOUT AND ROUTING
 
 app.layout = html.Div([
-    dcc.Store(id='state-store', data={'logged_in': False, 'current_user': None, 'favorites': [], 'playdates': [], 'current_page': 'login'}),
-    html.Style(CUSTOM_CSS),
+    dcc.Store(id='state-store', data={'logged_in': False, 'current_user': None, 'favorites': [], 'playdates': [],
+                                      'current_page': 'login'}),
+    # html.Style(CUSTOM_CSS),
     dbc.Container(id='page-content', fluid=True)
 ])
 
 
-#  CALL BACKS (INTERACTIVITY) 
+#  CALLBACKS (INTERACTIVITY)
 
-# Router Callback (Handles page changes based on login state)
+# 1. ROUTER - Only reads state and displays appropriate page
 @app.callback(
     Output('page-content', 'children'),
+    Input('state-store', 'data')
+)
+def router(store_data):
+    """Simple router - just reads state and displays appropriate page"""
+    # if not store_data['logged_in']:
+    #     if store_data.get('current_page') == 'signup':
+    #         return signup_layout()
+    #     else:
+    #         return login_layout()
+    # else:
+    #     return create_main_layout(store_data['current_user'], store_data['current_page'])
+
+
+    if not store_data['logged_in']:
+        current_page = store_data.get('current_page', 'login')
+
+        if current_page == 'signup':
+            return signup_layout()
+        elif current_page == 'pet-registration':
+            user_name = store_data.get('temp_user_name', 'there')
+            return pet_registration_layout(user_name)
+        else:
+            return login_layout()
+    else:
+        return create_main_layout(store_data['current_user'], store_data['current_page'])
+
+# 2. LOGOUT HANDLER
+@app.callback(
     Output('state-store', 'data', allow_duplicate=True),
-    [
-        Input('state-store', 'data'),
-        Input('logout-button', 'n_clicks'),
-        Input('goto-signup-button', 'n_clicks'),
-        Input('goto-login-button', 'n_clicks'),
-        Input('hidden-link-click', 'children'),
-    ],
+    Input('logout-button', 'n_clicks'),
+    State('state-store', 'data'),
     prevent_initial_call=True
 )
-def router(store_data, logout_n, signup_n, login_n, link_click):
-    ctx = callback_context
-    if not ctx.triggered:
-        return login_layout(), store_data
+def handle_logout(n_clicks, store_data):
+    """Handle logout button"""
+    if n_clicks:
+        store_data.update({
+            'logged_in': False,
+            'current_user': None,
+            'current_page': 'login'
+        })
+    return store_data
 
-    trigger_id = ctx.triggered[0]['prop_id'].split('.')[0]
-    
-    if trigger_id == 'logout-button':
-        store_data.update({'logged_in': False, 'current_user': None, 'current_page': 'login'})
-    elif trigger_id == 'goto-signup-button':
+
+# 3. SIGNUP/LOGIN NAVIGATION
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('goto-signup-button', 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_goto_signup(n_clicks, store_data):
+    """Handle go to signup page"""
+    if n_clicks:
         store_data['current_page'] = 'signup'
-    elif trigger_id == 'goto-login-button':
+    return store_data
+
+
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('goto-login-button', 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_goto_login(n_clicks, store_data):
+    """Handle go to login page"""
+    if n_clicks:
         store_data['current_page'] = 'login'
-    elif trigger_id == 'hidden-link-click' and link_click:
-         store_data['current_page'] = link_click
-        
-    if not store_data['logged_in']:
-        if store_data['current_page'] == 'signup':
-            return content_placeholder("Signup"), store_data
-        else:
-            return login_layout(), store_data
-    else:
-        layout = create_main_layout(store_data['current_user'], store_data['current_page'])
-        return layout, store_data
+    return store_data
 
 
-#  Login Logic
+# 4. LOGIN LOGIC
 @app.callback(
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -205,7 +488,7 @@ def handle_login(n_clicks, user_id, password, store_data):
         return dash.no_update, dash.no_update
 
     user = USER_MGR.get_user(user_id)
-    
+
     if user:
         user_data = user.to_dict()
         store_data.update({
@@ -218,19 +501,197 @@ def handle_login(n_clicks, user_id, password, store_data):
         return dbc.Alert("Invalid User ID or credentials.", color="danger"), store_data
 
 
-#  Main App Content Router
+# 5. SIGNUP LOGIC - Save user data and proceed to pet registration
+@app.callback(
+    Output('signup-output', 'children'),
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('signup-button', 'n_clicks'),
+    State('signup-first-name', 'value'),
+    State('signup-last-name', 'value'),
+    State('signup-dob', 'value'),
+    State('signup-gender', 'value'),
+    State('signup-contact', 'value'),
+    State('signup-location', 'value'),
+    State('signup-education', 'value'),
+    State('signup-diet', 'value'),
+    State('signup-num-pets', 'value'),
+    State('signup-first-time-owner', 'value'),
+    State('signup-intro-essay', 'value'),
+    State('signup-hide-name', 'value'),
+    State('signup-password', 'value'),
+    State('signup-password-confirm', 'value'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, location,
+                  education, diet, num_pets, first_time, intro_essay, hide_name,
+                  password, password_confirm, store_data):
+    """Handle user signup and save to CSV"""
+    if not n_clicks:
+        return dash.no_update, dash.no_update
+
+    # Validation: Check all required fields
+    if not all([first_name, last_name, dob, contact, password]):
+        return dbc.Alert("Please fill in all required fields (Name, DOB, Contact, Password).",
+                         color="warning"), dash.no_update
+
+    # Validate dropdown selections
+    if gender == "" or location == "" or education == "" or diet == "" or num_pets == "" or first_time == "" or hide_name == "":
+        return dbc.Alert("Please select options from all dropdown menus.", color="warning"), dash.no_update
+
+    # Validate password match
+    if password != password_confirm:
+        return dbc.Alert("Passwords do not match!", color="danger"), dash.no_update
+
+    # Validate phone number (10 digits)
+    if not contact or len(contact) != 10 or not contact.isdigit():
+        return dbc.Alert("Phone number must be exactly 10 digits.", color="danger"), dash.no_update
+
+    # Validate DOB format (YYYYMMDD)
+    if not dob or len(str(dob)) != 8:
+        return dbc.Alert("Date of Birth must be in YYYYMMDD format (e.g., 19900515).", color="danger"), dash.no_update
+
+    # Validate essay word count
+    if intro_essay:
+        word_count = len(intro_essay.split())
+        if word_count > 300:
+            return dbc.Alert(f"Introduction essay is too long ({word_count} words). Please limit to 300 words.",
+                             color="warning"), dash.no_update
+
+    try:
+        # Read existing CSV to get next S_NO
+        csv_path = 'USER-DATA.csv'
+        if os.path.exists(csv_path):
+            existing_df = pd.read_csv(csv_path)
+            next_id = existing_df['S_NO'].max() + 1 if not existing_df.empty else 1
+        else:
+            next_id = 1
+
+        # Create new user data
+        new_user = {
+            'S_NO': next_id,
+            'USER_FIRST_NAME': first_name,
+            'USER_LAST_NAME': last_name,
+            'USER_DOB': dob,
+            'USER_GENDER': gender,
+            'USER_LOCATION': location,
+            'USER_CONTACT': contact,
+            'USER_EDU': education,
+            'USER_DIET': diet,
+            'NO_OF_PETS': num_pets,
+            'FIRST_TIME_OWNER': first_time,
+            'INTRO_ESSAY_1': intro_essay if intro_essay else '',
+            'HIDE_MY_NAME': hide_name
+        }
+
+        # Append to CSV
+        new_df = pd.DataFrame([new_user])
+        if os.path.exists(csv_path):
+            new_df.to_csv(csv_path, mode='a', header=False, index=False)
+        else:
+            new_df.to_csv(csv_path, mode='w', header=True, index=False)
+
+        # Store user ID and move to pet registration
+        store_data['temp_user_id'] = next_id
+        store_data['temp_user_name'] = first_name
+        store_data['current_page'] = 'pet-registration'
+
+        return dash.no_update, store_data
+
+    except Exception as e:
+        return dbc.Alert(f"Error saving user data: {str(e)}", color="danger"), dash.no_update
+
+
+# 5.5. PET REGISTRATION LOGIC - Save pet data to CSV
+@app.callback(
+    Output('pet-registration-output', 'children'),
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('pet-registration-button', 'n_clicks'),
+    State('pet-name', 'value'),
+    State('pet-age', 'value'),
+    State('pet-gender', 'value'),
+    State('pet-breed', 'value'),
+    State('pet-color', 'value'),
+    State('pet-behavior', 'value'),
+    State('pet-size', 'value'),
+    State('pet-health', 'value'),
+    State('pet-fur-length', 'value'),
+    State('pet-description', 'value'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, pet_color,
+                            pet_behavior, pet_size, pet_health, pet_fur, pet_desc, store_data):
+    """Save pet data to PET-DATA.csv"""
+    if not n_clicks:
+        return dash.no_update, dash.no_update
+
+    # Validation
+    if not all([pet_name, pet_age, pet_breed, pet_color]):
+        return dbc.Alert("Please fill in all required fields.", color="warning"), dash.no_update
+
+    if pet_gender == "" or pet_behavior == "" or pet_size == "" or pet_health == "" or pet_fur == "":
+        return dbc.Alert("Please select options from all dropdown menus.", color="warning"), dash.no_update
+
+    try:
+        # Get user ID from temp storage
+        user_id = store_data.get('temp_user_id')
+
+        # Create new pet data
+        new_pet = {
+            'S_NO': user_id,  # Same as user ID for linking
+            'PET_NAME': pet_name,
+            'PET_AGE': pet_age,
+            'PET_GENDER': pet_gender,
+            'PET_BREED': pet_breed,
+            'PET_COLOR': pet_color,
+            'PET_BEHAVIOUR': pet_behavior,
+            'PET_SIZE': pet_size,
+            'PET_HEALTH': pet_health,
+            'FUR_LENGTH': pet_fur,
+            'PET_DESCRIPTION': pet_desc if pet_desc else ''
+        }
+
+        # Append to CSV
+        csv_path_pet = 'PET-DATA.csv'
+        new_df = pd.DataFrame([new_pet])
+        if os.path.exists(csv_path_pet):
+            new_df.to_csv(csv_path_pet, mode='a', header=False, index=False)
+        else:
+            new_df.to_csv(csv_path_pet, mode='w', header=True, index=False)
+
+        # Clear temp data and redirect to login
+        store_data.pop('temp_user_id', None)
+        store_data.pop('temp_user_name', None)
+        store_data['current_page'] = 'login'
+
+        success_msg = dbc.Alert([
+            html.H5("Registration Complete! 🎉", className="alert-heading"),
+            html.P(f"Welcome! Your account and {pet_name}'s profile have been created."),
+            html.Hr(),
+            html.P("Redirecting to login page...", className="mb-0")
+        ], color="success")
+
+        return success_msg, store_data
+
+    except Exception as e:
+        return dbc.Alert(f"Error saving pet data: {str(e)}", color="danger"), dash.no_update
+
+
+
+# 6. MAIN APP CONTENT ROUTER
 @app.callback(
     Output('app-content', 'children'),
-    [Input('state-store', 'data')],
+    Input('state-store', 'data'),
     prevent_initial_call=True
 )
 def render_app_content(store_data):
     if not store_data['logged_in']:
         return html.Div()
-    
+
     current_page = store_data.get('current_page', 'home')
     user = store_data['current_user']
-    
+
     if current_page == 'home':
         return home_content(store_data)
     elif current_page == 'matches':
@@ -246,7 +707,8 @@ def render_app_content(store_data):
     else:
         return content_placeholder("Page Not Found")
 
-#  Find Matches Logic (The Core Logic Callback)
+
+# 7. FIND MATCHES LOGIC
 @app.callback(
     Output('matches-output', 'children'),
     Input('find-matches-button', 'n_clicks'),
@@ -267,7 +729,6 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     if not user_pet:
         return dbc.Alert("No pet found for your account.", color="warning")
 
-    # Call the database-backed match function
     matches = PET_MGR.find_matches(
         user_pet=user_pet,
         behavior=behavior,
@@ -283,11 +744,10 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     for i, match in enumerate(matches, 1):
         pet = match['pet']
         score = match['score']
-        
-        # Get owner info for display
-        owner = USER_MGR.get_user(pet.s_no) 
+
+        owner = USER_MGR.get_user(pet.s_no)
         owner_name = owner.get_display_name() if owner else "Unknown Owner"
-        
+
         card = dbc.Card(dbc.CardBody([
             dbc.Row([
                 dbc.Col(html.Div([
@@ -295,17 +755,19 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
                     html.P("Breed: {}".format(pet.breed)),
                     html.P("Age: {} years".format(pet.age)),
                 ]), md=4),
-                
+
                 dbc.Col(html.Div([
                     html.P("Size: {}".format(pet.size)),
                     html.P("Behavior: {}".format(pet.behavior)),
                     html.P("Owner: {}".format(owner_name)),
                 ]), md=4),
-                
+
                 dbc.Col(html.Div([
                     html.Div(f"{score}/100", className="match-score mb-2"),
-                    dbc.Button("⭐ Favorite", id={'type': 'favorite-button', 'index': pet.s_no}, color="secondary", outline=True, size="sm", className="me-2"),
-                    dbc.Button("📅 Schedule", id={'type': 'schedule-button', 'index': pet.s_no}, color="secondary", outline=True, size="sm"),
+                    dbc.Button("⭐ Favorite", id={'type': 'favorite-button', 'index': pet.s_no}, color="secondary",
+                               outline=True, size="sm", className="me-2"),
+                    dbc.Button("📅 Schedule", id={'type': 'schedule-button', 'index': pet.s_no}, color="secondary",
+                               outline=True, size="sm"),
                 ], className="d-flex flex-column align-items-end"), md=4, className="text-end"),
             ])
         ]), className="shadow-sm mb-3")
@@ -316,25 +778,41 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
         *match_cards
     ])
 
-# Dynamic NavLink Click Handler
+
+# 8. DYNAMIC NAVLINK CLICK HANDLER
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('hidden-link-click', 'children'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_page_navigation(page, store_data):
+    """Handle sidebar navigation"""
+    if page:
+        store_data['current_page'] = page
+    return store_data
+
+
 @app.callback(
     Output('hidden-link-click', 'children'),
-    [Input(f'nav-{page}', 'n_clicks') for page in ['home', 'matches', 'favorites', 'playdates', 'locations', 'profile']],
+    [Input(f'nav-{page}', 'n_clicks') for page in
+     ['home', 'matches', 'favorites', 'playdates', 'locations', 'profile']],
     prevent_initial_call=True
 )
 def handle_nav_click(*args):
     ctx = callback_context
     if not ctx.triggered:
         return dash.no_update
-        
+
     trigger_id = ctx.triggered[0]['prop_id'].split('.')[0]
     page_map = {'nav-home': 'home', 'nav-matches': 'matches', 'nav-favorites': 'favorites',
                 'nav-playdates': 'playdates', 'nav-locations': 'locations', 'nav-profile': 'profile'}
-    
+
     return page_map.get(trigger_id, dash.no_update)
 
-# RUN THE APP 
+
+# RUN THE APP
 
 if __name__ == '__main__':
     print("\nStarting Dash App with SQLite Backend on http://127.0.0.1:8050/")
-    app.run_server(debug=True)
+    app.run(debug=True)
