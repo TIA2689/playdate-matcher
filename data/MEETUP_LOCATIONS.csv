@@ -1,0 +1,51 @@
+S_NO,ZIP_CODE,NAME_LOC,ADDRESS,DOG_PARK,RESTAURANT,GROOMER,WALKING_PATH,CAFE,INDOOR,OUTDOOR
+1,"""07030""",Viaduct Park Dog Park,"1333 Madison Street, HOBOKEN",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+2,"""07030""",Church Square Park,"401-449 Willow Avenue, HOBOKEN",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+3,"""07030""",Stevens Park,"Hudson Street, HOBOKEN",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+4,"""07030""",Southwest Park,"58 Jackson Street, HOBOKEN",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+5,"""07030""",Shipyard Dog Park,"Shipyard Dog Run, Hoboken",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+6,"""07030""",Maxwell Dog Park,"Elysian Park, 65 10th Street, HOBOKEN",TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+7,"""07030""",Elysian Park Dog Run,1001 Hudson Street,TRUE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+8,"""07030""",Hoboken’s Sinatra Field,"Hoboken’s Sinatra Field, HOBOKEN",FALSE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+9,"""07030""",Hoboken’s Sinatra Drive,Hoboken’s Sinatra Drive,FALSE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+10,"""07030""",Hoboken’s Hudson Tea Building Area,"1500 Washington St, Hoboken",FALSE,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE
+11,"""07030""",Elysian Cafe,"1001 Washington St, Hoboken",FALSE,FALSE,FALSE,FALSE,TRUE,TRUE,FALSE
+12,"""07030""",Black Bear Bar & Grill,"205 Washington St, Hoboken",FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,FALSE
+13,"""07030""",Napoli's Brick Oven Pizza,"1118 Washington St, Hoboken",FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,FALSE
+14,"""07030""",Blue Eyes Restaurant,"525 Sinatra Dr, Hoboken",FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,FALSE
+15,"""07030""",Empire Coffee & Tea Company,"338 Bloomfield St, Hoboken",FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,FALSE
+16,"""07030""",Onieal's,"343 Park Ave, HOBOKEN",FALSE,TRUE,FALSE,FALSE,FALSE,TRUE,FALSE
+17,"""07030""",Be Happy Dog,"235 Hudson Street, HOBOKEN",FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE
+18,"""07030""",Foofie Poochies ,"508 5th Street, HOBOKEN",FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE
+19,"""07030""",Luv K9,421 Washington Street + 614 Jefferson Street,FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE
+20,"""07030""",Playful Paws Grooming Salon + Daycare,"712 Jefferson Street,HOBOKEN",FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE
+21,"""07030""",Woof Gang Bakery + Grooming,"1112 Washington Street, HOBOKEN",FALSE,FALSE,TRUE,FALSE,FALSE,TRUE,FALSE
+22,"""07030""",,,,,,,,,
+23,"""07030""",,,,,,,,,
+24,"""07030""",,,,,,,,,
+25,"""07030""",,,,,,,,,
+26,"""07030""",,,,,,,,,
+27,"""07030""",,,,,,,,,
+28,"""07030""",,,,,,,,,
+29,"""07030""",,,,,,,,,
+30,"""07030""",,,,,,,,,
+31,"""07030""",,,,,,,,,
+32,"""07030""",,,,,,,,,
+33,"""07030""",,,,,,,,,
+34,"""07030""",,,,,,,,,
+35,"""07030""",,,,,,,,,
+36,"""07030""",,,,,,,,,
+37,"""07030""",,,,,,,,,
+38,"""07030""",,,,,,,,,
+39,"""07030""",,,,,,,,,
+40,"""07030""",,,,,,,,,
+41,"""07030""",,,,,,,,,
+42,"""07030""",,,,,,,,,
+43,"""07030""",,,,,,,,,
+44,"""07030""",,,,,,,,,
+45,"""07030""",,,,,,,,,
+46,"""07030""",,,,,,,,,
+47,"""07030""",,,,,,,,,
+48,"""07030""",,,,,,,,,
+49,"""07030""",,,,,,,,,
+50,"""07030""",,,,,,,,,
