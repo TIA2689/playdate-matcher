@@ -11,13 +11,13 @@ import functools
 import os
 import sys
 
-#  Step 0. CONFIGURATION & DATABASE SETUP
+#  Step 0. Configuration & Database Setup
 
 # Defining the database file name
 DB_NAME = 'pawsome_playdates.db'
 
 
-# Step 1. CORE MODEL CLASSES
+# Step 1. Core Model Classes
 # The model classes remain the same, instantiated from DB dictionary results.
 
 class User:
