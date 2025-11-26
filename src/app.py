@@ -23,7 +23,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN],
                 suppress_callback_exceptions=True)
 
 # Extracts the underlying Flask server instance from the Dash app.
-# This is necessary if you want to deploy the application or add custom routes/handling
+# This is necessary if you want to deploy the application or add custom routes/handling 
 # that are specific to the Flask framework.
 server = app.server
 
@@ -43,7 +43,7 @@ app_data: Dict[str, Any] = {
 }
 
 
-#  PAGE LAYOUTS
+#  Page Layouts
 
 #  Authentication Layouts (Login/Signup)
 # Defining the function that generates the entire HTML layout for the login page.
@@ -391,7 +391,7 @@ def content_placeholder(title: str):
         color="warning")])
 
 
-#  MAIN LAYOUT AND ROUTING
+#  Main Layout and Routing
 
 app.layout = html.Div([
     dcc.Store(id='state-store', data={'logged_in': False, 'current_user': None, 'favorites': [], 'playdates': [],
@@ -401,9 +401,9 @@ app.layout = html.Div([
 ])
 
 
-#  CALLBACKS (INTERACTIVITY)
+#  Callbacks (Interactivity)
 
-# 1. ROUTER - Only reads state and displays appropriate page
+# 1. Router - Only reads state and displays appropriate page
 @app.callback(
     Output('page-content', 'children'),
     Input('state-store', 'data')
@@ -432,7 +432,7 @@ def router(store_data):
     else:
         return create_main_layout(store_data['current_user'], store_data['current_page'])
 
-# 2. LOGOUT HANDLER
+# 2. Logout Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('logout-button', 'n_clicks'),
@@ -450,7 +450,7 @@ def handle_logout(n_clicks, store_data):
     return store_data
 
 
-# 3. SIGNUP/LOGIN NAVIGATION
+# 3. Signup/Login Navignation
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('goto-signup-button', 'n_clicks'),
@@ -477,7 +477,7 @@ def handle_goto_login(n_clicks, store_data):
     return store_data
 
 
-# 4. LOGIN LOGIC
+# 4. Login Logic
 @app.callback(
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -505,7 +505,7 @@ def handle_login(n_clicks, user_id, password, store_data):
         return dbc.Alert("Invalid User ID or credentials.", color="danger"), store_data
 
 
-# 5. SIGNUP LOGIC - Save user data and proceed to pet registration
+# 5. Signup Logic - Save user data and proceed to pet registration
 @app.callback(
     Output('signup-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -606,7 +606,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
         return dbc.Alert(f"Error saving user data: {str(e)}", color="danger"), dash.no_update
 
 
-# 5.5. PET REGISTRATION LOGIC - Save pet data to CSV
+# 5.5. Pet Registration Logic - Save pet data to CSV
 @app.callback(
     Output('pet-registration-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -683,7 +683,7 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
 
 
 
-# 6. MAIN APP CONTENT ROUTER
+# 6. Main App Content Router
 @app.callback(
     Output('app-content', 'children'),
     Input('state-store', 'data'),
@@ -712,7 +712,7 @@ def render_app_content(store_data):
         return content_placeholder("Page Not Found")
 
 
-# 7. FIND MATCHES LOGIC
+# 7. Find Matches Logic 
 @app.callback(
     Output('matches-output', 'children'),
     Input('find-matches-button', 'n_clicks'),
@@ -783,7 +783,7 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     ])
 
 
-# 8. DYNAMIC NAVLINK CLICK HANDLER
+# 8. Dynamic Navlink Click Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('hidden-link-click', 'children'),
