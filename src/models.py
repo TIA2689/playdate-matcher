@@ -21,7 +21,7 @@ DB_NAME = 'pawsome_playdates.db'
 # The model classes remain the same, instantiated from DB dictionary results.
 
 class User:
-    """Represents a single user in the system."""
+    """This class made for representing a user in the system."""
 
     def __init__(self, user_data: Dict):
         self.s_no = user_data.get('S_NO')
@@ -32,7 +32,7 @@ class User:
         self.hide_name = user_data.get('HIDE_MY_NAME', 'No')  # 'No' or 0, 'Yes' or 1
 
     def get_display_name(self) -> str:
-        """Get display name (respects privacy setting)."""
+        """ In terms of privacy, it is added to hide my name option"""
         full_name = f"{self.first_name} {self.last_name}"
         if self.hide_name in ('Yes', 1):
             return f"{self.first_name} {self.last_name[0]}."
@@ -44,7 +44,7 @@ class User:
 
 
 class Pet:
-    """Represents a single pet in the system."""
+    """This class made for representing a pet in the system."""
 
     def __init__(self, pet_data: Dict):
         self.s_no = pet_data.get('S_NO')  # Owner ID
@@ -57,18 +57,7 @@ class Pet:
         self.size = pet_data.get('PET_SIZE', 'medium')
         self.health = pet_data.get('PET_HEALTH', 'no')
 
-    # def calculate_compatibility(self, other_pet: 'Pet') -> int:
-    #    """Calculate compatibility score with another pet. Returns score from 0-100."""
-    #   score = 0
-    #  if self.behavior == other_pet.behavior: score += 40
-    #  if self.size.lower() == other_pet.size.lower(): score += 25
-    #  age_diff = abs(self.age - other_pet.age)
-    #  if age_diff <= 3: score += 20
-    #  elif age_diff <= 5: score += 10
-    #  if self.health == 'no' and other_pet.health == 'no': score += 10
-    #  if self.gender.lower() != other_pet.gender.lower(): score += 5
-    #  else: score += 3
-    #  return min(score, 100)
+
 
     def to_dict(self) -> Dict:
         return {'S_NO': self.s_no, 'PET_NAME': self.name, 'PET_AGE': self.age, 'PET_SIZE': self.size,
@@ -76,7 +65,7 @@ class Pet:
 
 
 class Location:
-    """Represents a pet-friendly location."""
+    """This class made for representing a location that owners can arrange the meeting point in the system."""
 
     def __init__(self, location_data: Dict):
         self.s_no = location_data.get('S_NO')

@@ -282,7 +282,7 @@ def pet_registration_layout(user_name: str):
 #  Main App Layout Shell
 
 def create_main_layout(user_data: Dict[str, Any], current_page: str):
-    """Generates the main authenticated app layout with sidebar and content."""
+    """Generates the main app layout with content."""
     sidebar = dbc.Col([
         html.H3(f"Welcome, {user_data.get('USER_FIRST_NAME', 'User')}! 👋", className="mt-3"),
         html.P(f"📍 {user_data.get('USER_LOCATION', 'N/A')}", className="text-muted"),
@@ -309,10 +309,10 @@ def create_main_layout(user_data: Dict[str, Any], current_page: str):
     return dbc.Row([sidebar, content, hidden_link_click], className="g-0")
 
 
-#  Content Page Implementations
+
 
 def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
-    """Find matches page layout, pulling live user pet data."""
+    """Find matches page layout, and then pulling live user pet data."""
     user_id = user_data['S_NO']
     user_pet = PET_MGR.get_user_pet(user_id)
 
@@ -353,7 +353,7 @@ def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
 
 
 def home_content(store_data: Dict[str, Any]):
-    # Get raw data for statistics (efficiently loaded once)
+    # getting data from statistics,
     pets_data = PET_MGR.get_all_pets_data()
     locations_data = LOC_MGR.get_all_locations_data()
 
@@ -391,27 +391,20 @@ def content_placeholder(title: str):
 app.layout = html.Div([
     dcc.Store(id='state-store', data={'logged_in': False, 'current_user': None, 'favorites': [], 'playdates': [],
                                       'current_page': 'login'}),
-    # html.Style(CUSTOM_CSS),
+
     dbc.Container(id='page-content', fluid=True)
 ])
 
 
 #  CALLBACKS (INTERACTIVITY)
 
-# 1. ROUTER - Only reads state and displays appropriate page
+# 1. this is the main router
 @app.callback(
     Output('page-content', 'children'),
     Input('state-store', 'data')
 )
 def router(store_data):
     """Simple router - just reads state and displays appropriate page"""
-    # if not store_data['logged_in']:
-    #     if store_data.get('current_page') == 'signup':
-    #         return signup_layout()
-    #     else:
-    #         return login_layout()
-    # else:
-    #     return create_main_layout(store_data['current_user'], store_data['current_page'])
 
 
     if not store_data['logged_in']:
@@ -427,7 +420,7 @@ def router(store_data):
     else:
         return create_main_layout(store_data['current_user'], store_data['current_page'])
 
-# 2. LOGOUT HANDLER
+# 2. for logging out
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('logout-button', 'n_clicks'),
@@ -435,7 +428,7 @@ def router(store_data):
     prevent_initial_call=True
 )
 def handle_logout(n_clicks, store_data):
-    """Handle logout button"""
+    """this is for logout button"""
     if n_clicks:
         store_data.update({
             'logged_in': False,
@@ -445,7 +438,7 @@ def handle_logout(n_clicks, store_data):
     return store_data
 
 
-# 3. SIGNUP/LOGIN NAVIGATION
+# 3. this is for sign up and login navigation in the web site
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('goto-signup-button', 'n_clicks'),
@@ -453,7 +446,7 @@ def handle_logout(n_clicks, store_data):
     prevent_initial_call=True
 )
 def handle_goto_signup(n_clicks, store_data):
-    """Handle go to signup page"""
+    """this is for going to signup page"""
     if n_clicks:
         store_data['current_page'] = 'signup'
     return store_data
@@ -466,13 +459,13 @@ def handle_goto_signup(n_clicks, store_data):
     prevent_initial_call=True
 )
 def handle_goto_login(n_clicks, store_data):
-    """Handle go to login page"""
+    """this is for going to login page"""
     if n_clicks:
         store_data['current_page'] = 'login'
     return store_data
 
 
-# 4. LOGIN LOGIC
+# 4. this is for log in logic
 @app.callback(
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -516,7 +509,7 @@ def handle_login(n_clicks, email, password, store_data):
         return dbc.Alert(f"Login error: {str(e)}", color="danger"), dash.no_update
 
 
-# 5. SIGNUP LOGIC - Save user data and proceed to pet registration
+# 5. created to make sign up logic
 @app.callback(
     Output('signup-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -542,11 +535,11 @@ def handle_login(n_clicks, email, password, store_data):
 def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, location,
                   education, diet, num_pets, first_time, intro_essay, hide_name,
                   password, password_confirm, email, store_data):
-    """Handle user signup and save to CSV"""
+    """this function saves the info to CSV"""
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-    # Validation: Check all required fields
+    #  Check all required fields are completed
     if not all([first_name, last_name, email, dob, contact, password]):
         return dbc.Alert("Please fill in all required fields (Name, Email, DOB, Contact, Password).",
                          color="warning"), dash.no_update
@@ -555,19 +548,19 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
     if gender == "" or location == "" or education == "" or diet == "" or num_pets == "" or first_time == "" or hide_name == "":
         return dbc.Alert("Please select options from all dropdown menus.", color="warning"), dash.no_update
 
-    # Validate password match
+    # checks if the password and password confirmations are the same
     if password != password_confirm:
         return dbc.Alert("Passwords do not match!", color="danger"), dash.no_update
 
-    # Validate phone number (10 digits)
+    # checks if the phone number is correct number of numbers
     if not contact or len(contact) != 10 or not contact.isdigit():
         return dbc.Alert("Phone number must be exactly 10 digits.", color="danger"), dash.no_update
 
-    # Validate DOB format (YYYYMMDD)
+    # checks the date of birth formating
     if not dob or len(str(dob)) != 8:
         return dbc.Alert("Date of Birth must be in YYYYMMDD format (e.g., 19900515).", color="danger"), dash.no_update
 
-    # Validate essay word count
+    # calculates essay words count
     if intro_essay:
         word_count = len(intro_essay.split())
         if word_count > 300:
@@ -575,7 +568,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
                              color="warning"), dash.no_update
 
     try:
-        # Read existing CSV to get next S_NO
+
         csv_path = 'USER-DATA.csv'
         if os.path.exists(csv_path):
             existing_df = pd.read_csv(csv_path)
@@ -583,7 +576,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
         else:
             next_id = 1
 
-        # Create new user data
+        # this is for creating new user data
         new_user = {
             'S_NO': next_id,
             'USER_FIRST_NAME': first_name,
@@ -602,14 +595,14 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
             'PASSWORD': password,
         }
 
-        # Append to CSV
+
         new_df = pd.DataFrame([new_user])
         if os.path.exists(csv_path):
             new_df.to_csv(csv_path, mode='a', header=False, index=False)
         else:
             new_df.to_csv(csv_path, mode='w', header=True, index=False)
 
-        # Store user ID and move to pet registration
+
         store_data['temp_user_id'] = next_id
         store_data['temp_user_name'] = first_name
         store_data['current_page'] = 'pet-registration'
@@ -620,7 +613,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
         return dbc.Alert(f"Error saving user data: {str(e)}", color="danger"), dash.no_update
 
 
-# 5.5. PET REGISTRATION LOGIC - Save pet data to CSV
+# 5.5. this is made for saving pet data to CSV
 @app.callback(
     Output('pet-registration-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -644,7 +637,7 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-    # Validation
+
     if not all([pet_name, pet_age, pet_breed, pet_color]):
         return dbc.Alert("Please fill in all required fields.", color="warning"), dash.no_update
 
@@ -652,10 +645,10 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
         return dbc.Alert("Please select options from all dropdown menus.", color="warning"), dash.no_update
 
     try:
-        # Get user ID from temp storage
+
         user_id = store_data.get('temp_user_id')
 
-        # Create new pet data
+        # this is made for create new pet data
         new_pet = {
             'S_NO': user_id,  # Same as user ID for linking
             'PET_NAME': pet_name,
@@ -670,7 +663,7 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
             'PET_DESCRIPTION': pet_desc if pet_desc else ''
         }
 
-        # Append to CSV
+        # it is done for adding data to the csv
         csv_path_pet = 'PET-DATA.csv'
         new_df = pd.DataFrame([new_pet])
         if os.path.exists(csv_path_pet):
@@ -699,7 +692,7 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
 
 
 
-# 6. MAIN APP CONTENT ROUTER
+# 6. this is for content router
 @app.callback(
     Output('app-content', 'children'),
     Input('state-store', 'data'),
@@ -728,7 +721,7 @@ def render_app_content(store_data):
         return content_placeholder("Page Not Found")
 
 
-# 7. FIND MATCHES LOGIC
+# 7. for matches logic it is crated
 @app.callback(
     Output('matches-output', 'children'),
     Input('find-matches-button', 'n_clicks'),
@@ -799,7 +792,6 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     ])
 
 
-# 8. DYNAMIC NAVLINK CLICK HANDLER
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('hidden-link-click', 'children'),
@@ -807,7 +799,7 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     prevent_initial_call=True
 )
 def handle_page_navigation(page, store_data):
-    """Handle sidebar navigation"""
+    """it handles the navigation"""
     if page:
         store_data['current_page'] = page
     return store_data
@@ -831,7 +823,7 @@ def handle_nav_click(*args):
     return page_map.get(trigger_id, dash.no_update)
 
 
-# RUN THE APP
+
 
 if __name__ == '__main__':
     print("\nStarting Dash App with SQLite Backend on http://127.0.0.1:8050/")
