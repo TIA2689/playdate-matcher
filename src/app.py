@@ -17,7 +17,7 @@ PET_MGR = PetManager()
 LOC_MGR = LocationManager()
 USER_MGR = UserManager()
 
-#  DASH APPLICATION SETUP
+#  creating app and server
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN],
                 suppress_callback_exceptions=True)
