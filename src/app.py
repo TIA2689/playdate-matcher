@@ -49,8 +49,7 @@ def login_layout():
         html.H3("Welcome Back! 🐕", className="mb-4 text-center"),
         dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
             html.H4("Login", className="card-title"),
-            dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1,
-                      max=1000),
+            dbc.Input(id="login-email", type="email", placeholder="Email", className="mb-3"),
             dbc.Input(id="login-password", type="password", placeholder="Password (ignored)", className="mb-3"),
             dbc.Button("Login", id="login-button", color="primary", className="w-100 mb-3"),
             html.Div(id="login-output", className="text-center mb-2"),
@@ -478,27 +477,43 @@ def handle_goto_login(n_clicks, store_data):
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
     Input('login-button', 'n_clicks'),
-    State('login-user-id', 'value'),
+    State('login-email', 'value'),
     State('login-password', 'value'),
     State('state-store', 'data'),
     prevent_initial_call=True
 )
-def handle_login(n_clicks, user_id, password, store_data):
+def handle_login(n_clicks, email, password, store_data):
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-    user = USER_MGR.get_user(user_id)
+    if not email or not password:
+        return dbc.Alert("Please enter both Email and Password.", color="warning"), dash.no_update
 
-    if user:
-        user_data = user.to_dict()
+    try:
+        csv_path = 'USER-DATA.csv'
+        if not os.path.exists(csv_path):
+            return dbc.Alert("User database not found.", color="danger"), dash.no_update
+
+        df = pd.read_csv(csv_path)
+        user_row = df[df['USER_EMAIL'].str.lower() == email.lower()]
+
+        if user_row.empty:
+            return dbc.Alert("Email not found.", color="danger"), dash.no_update
+
+        stored_password = str(user_row.iloc[0].get('PASSWORD', ''))
+        if stored_password != str(password):
+            return dbc.Alert("Incorrect password.", color="danger"), dash.no_update
+
+        user_data = user_row.iloc[0].to_dict()
         store_data.update({
             'logged_in': True,
             'current_user': user_data,
             'current_page': 'home'
         })
         return dbc.Alert(f"Welcome back, {user_data.get('USER_FIRST_NAME')}!", color="success"), store_data
-    else:
-        return dbc.Alert("Invalid User ID or credentials.", color="danger"), store_data
+
+    except Exception as e:
+        return dbc.Alert(f"Login error: {str(e)}", color="danger"), dash.no_update
 
 
 # 5. SIGNUP LOGIC - Save user data and proceed to pet registration
@@ -520,19 +535,20 @@ def handle_login(n_clicks, user_id, password, store_data):
     State('signup-hide-name', 'value'),
     State('signup-password', 'value'),
     State('signup-password-confirm', 'value'),
+    State('signup-email', 'value'),
     State('state-store', 'data'),
     prevent_initial_call=True
 )
 def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, location,
                   education, diet, num_pets, first_time, intro_essay, hide_name,
-                  password, password_confirm, store_data):
+                  password, password_confirm, email, store_data):
     """Handle user signup and save to CSV"""
     if not n_clicks:
         return dash.no_update, dash.no_update
 
     # Validation: Check all required fields
-    if not all([first_name, last_name, dob, contact, password]):
-        return dbc.Alert("Please fill in all required fields (Name, DOB, Contact, Password).",
+    if not all([first_name, last_name, email, dob, contact, password]):
+        return dbc.Alert("Please fill in all required fields (Name, Email, DOB, Contact, Password).",
                          color="warning"), dash.no_update
 
     # Validate dropdown selections
@@ -581,7 +597,9 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
             'NO_OF_PETS': num_pets,
             'FIRST_TIME_OWNER': first_time,
             'INTRO_ESSAY_1': intro_essay if intro_essay else '',
-            'HIDE_MY_NAME': hide_name
+            'HIDE_MY_NAME': hide_name,
+            'USER_EMAIL': email,
+            'PASSWORD': password,
         }
 
         # Append to CSV
@@ -656,9 +674,11 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
         csv_path_pet = 'PET-DATA.csv'
         new_df = pd.DataFrame([new_pet])
         if os.path.exists(csv_path_pet):
-            new_df.to_csv(csv_path_pet, mode='a', header=False, index=False)
+            existing_pet_df = pd.read_csv(csv_path_pet)
+            updated_df = pd.concat([existing_pet_df, new_df], ignore_index=True)
+            updated_df.to_csv(csv_path_pet, index=False)
         else:
-            new_df.to_csv(csv_path_pet, mode='w', header=True, index=False)
+            new_df.to_csv(csv_path_pet, index=False)
 
         # Clear temp data and redirect to login
         store_data.pop('temp_user_id', None)
