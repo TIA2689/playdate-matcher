@@ -5,20 +5,18 @@ import sqlite3
 import os
 import pandas as pd
 
-# Database configuration
+
 DB_NAME = "playdate.db"
 
-# DATABASE MANAGER UTILITY
-
 class DatabaseManager:
-    """Utility class for all database interactions."""
+    """This class made for all database interactions."""
 
     def __init__(self, db_name: str = DB_NAME):
         self.db_name = db_name
 
     def _execute_query(self, query: str, params: Optional[tuple] = None, fetch_one: bool = False) -> Optional[
         List[Dict]]:
-        """Connects, executes a query, and returns results as list of dictionaries."""
+        """connects, runs a query, and returns a list of dictionaries with the results."""
         conn = None
         try:
             conn = sqlite3.connect(self.db_name)
@@ -39,7 +37,7 @@ class DatabaseManager:
                 return None
 
         except sqlite3.Error as e:
-            # In a production Dash app, this should log the error, not print.
+
             print(f"Database error: {e}")
             return None
         finally:
@@ -47,16 +45,16 @@ class DatabaseManager:
                 conn.close()
 
 
-# MANAGER CLASSES (DB-BASED)
+# creating a class for to manager class (DB-BASED)
 
 class UserManager(DatabaseManager):
+    """"connects, runs a query, and outputs the results as a dictionary list. """
     def get_user(self, user_id: int) -> Optional[User]:
         query = "SELECT * FROM users WHERE S_NO = ?"
         result = self._execute_query(query, (user_id,), fetch_one=True)
         return User(result[0]) if result else None
 
     def get_all_users_data(self) -> List[Dict]:
-        """Returns raw dicts for use in charts/stats."""
         query = "SELECT * FROM users"
         return self._execute_query(query) or []
 
@@ -73,19 +71,19 @@ class PetManager(DatabaseManager):
         return [Pet(data) for data in results] if results else []
 
     def get_all_pets_data(self) -> List[Dict]:
-        """Returns raw dicts for use in charts/stats."""
+        """returns unprocessed dictionaries for use in statistics and charts."""
         query = "SELECT * FROM pets"
         return self._execute_query(query) or []
 
     def get_user_pet(self, user_id: int) -> Optional[Pet]:
-        """Retrieve the pet owned by a specific user (S_NO)."""
+        """Obtain a particular user's pet (S_NO)."""
         query = "SELECT * FROM pets WHERE S_NO = ?"
         result = self._execute_query(query, (user_id,), fetch_one=True)
         return Pet(result[0]) if result else None
 
     def find_matches(self, user_pet: Pet, behavior: str = None, size: str = None, age_min: float = None,
                      age_max: float = None) -> List[Dict]:
-        """Find compatible pets, applying filters via SQL first, then compatibility score."""
+        """Use SQL filters to find compatible pets, followed by a compatibility score."""
 
         query = "SELECT * FROM pets WHERE S_NO != ?"
         params = [user_pet.s_no]
@@ -123,7 +121,7 @@ class PetManager(DatabaseManager):
 
 class LocationManager(DatabaseManager):
     def get_all_locations_data(self) -> List[Dict]:
-        """Returns raw dicts for use in charts/stats."""
+        """Obtain a particular user's pet (S_NO)."""
         query = "SELECT * FROM locations"
         return self._execute_query(query) or []
 
@@ -133,17 +131,13 @@ class LocationManager(DatabaseManager):
         return [Location(data) for data in results] if results else []
 
 
-#  DATABASE INITIALIZATION SCRIPT (Integrated)
 
 def initialize_database_and_managers():
-    """Initializes DB from CSVs if missing, and instantiates managers."""
-    # This robust loader and DB creation logic is moved here to run only once.
-    # (Full implementation of load_csv_robust and DB population logic would go here)
+    """creates managers and, if CSVs are missing, initializes the database."""
 
-    # --- Simplified DB Initialization for Dash ---
+
     if not os.path.exists(DB_NAME):
-        # NOTE: In a real environment, you must run the DB setup script manually or
-        # use a more robust deployment method. This simply alerts the user.
+
         print(f"🔴 WARNING: Database '{DB_NAME}' not found. Please run the previous SQLite script to create it.")
 
         try:
@@ -164,7 +158,7 @@ def initialize_database_and_managers():
         except Exception as e:
             print(f"❌ Error creating database: {e}")
 
-    # Instantiate managers even if DB is missing, to allow the app to launch (though non-functional)
+
     global USER_MGR, PET_MGR, LOC_MGR
     USER_MGR = UserManager()
     PET_MGR = PetManager()
