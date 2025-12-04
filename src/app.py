@@ -18,9 +18,13 @@ LOC_MGR = LocationManager()
 USER_MGR = UserManager()
 
 #  creating app and server
-
+# Initializing the main Dash application instance
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN],
                 suppress_callback_exceptions=True)
+
+# Extracts the underlying Flask server instance from the Dash app.
+# This is necessary if you want to deploy the application or add custom routes/handling 
+# that are specific to the Flask framework.
 server = app.server
 
 CUSTOM_CSS = """
@@ -39,17 +43,18 @@ app_data: Dict[str, Any] = {
 }
 
 
-#  PAGE LAYOUTS
+#  Page Layouts
 
 #  Authentication Layouts (Login/Signup)
-
+# Defining the function that generates the entire HTML layout for the login page.
 def login_layout():
     return dbc.Container([
         html.H1("🐾 Pawsome Playdates", className="main-header"),
         html.H3("Welcome Back! 🐕", className="mb-4 text-center"),
         dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
             html.H4("Login", className="card-title"),
-            dbc.Input(id="login-email", type="email", placeholder="Email", className="mb-3"),
+            dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1,
+                      max=1000),
             dbc.Input(id="login-password", type="password", placeholder="Password (ignored)", className="mb-3"),
             dbc.Button("Login", id="login-button", color="primary", className="w-100 mb-3"),
             html.Div(id="login-output", className="text-center mb-2"),
@@ -59,7 +64,7 @@ def login_layout():
         ]), className="p-4"), width=6, lg=4, className="mx-auto"))
     ], className="mt-5")
 
-
+# Defining the function that generates the entire HTML layout for the sign-up page.
 def signup_layout():
     return dbc.Container([
         html.H1("🐾 Pawsome Playdates", className="main-header"),
@@ -386,7 +391,7 @@ def content_placeholder(title: str):
         color="warning")])
 
 
-#  MAIN LAYOUT AND ROUTING
+#  Main Layout and Routing
 
 app.layout = html.Div([
     dcc.Store(id='state-store', data={'logged_in': False, 'current_user': None, 'favorites': [], 'playdates': [],
@@ -396,9 +401,10 @@ app.layout = html.Div([
 ])
 
 
-#  CALLBACKS (INTERACTIVITY)
+#  Callbacks (Interactivity)
 
 # 1. this is the main router
+# 1. Router - Only reads state and displays appropriate page
 @app.callback(
     Output('page-content', 'children'),
     Input('state-store', 'data')
@@ -421,6 +427,7 @@ def router(store_data):
         return create_main_layout(store_data['current_user'], store_data['current_page'])
 
 # 2. for logging out
+# 2. Logout Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('logout-button', 'n_clicks'),
@@ -439,6 +446,7 @@ def handle_logout(n_clicks, store_data):
 
 
 # 3. this is for sign up and login navigation in the web site
+# 3. Signup/Login Navignation
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('goto-signup-button', 'n_clicks'),
@@ -466,50 +474,36 @@ def handle_goto_login(n_clicks, store_data):
 
 
 # 4. this is for log in logic
+# 4. Login Logic
 @app.callback(
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
     Input('login-button', 'n_clicks'),
-    State('login-email', 'value'),
+    State('login-user-id', 'value'),
     State('login-password', 'value'),
     State('state-store', 'data'),
     prevent_initial_call=True
 )
-def handle_login(n_clicks, email, password, store_data):
+def handle_login(n_clicks, user_id, password, store_data):
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-    if not email or not password:
-        return dbc.Alert("Please enter both Email and Password.", color="warning"), dash.no_update
+    user = USER_MGR.get_user(user_id)
 
-    try:
-        csv_path = 'USER-DATA.csv'
-        if not os.path.exists(csv_path):
-            return dbc.Alert("User database not found.", color="danger"), dash.no_update
-
-        df = pd.read_csv(csv_path)
-        user_row = df[df['USER_EMAIL'].str.lower() == email.lower()]
-
-        if user_row.empty:
-            return dbc.Alert("Email not found.", color="danger"), dash.no_update
-
-        stored_password = str(user_row.iloc[0].get('PASSWORD', ''))
-        if stored_password != str(password):
-            return dbc.Alert("Incorrect password.", color="danger"), dash.no_update
-
-        user_data = user_row.iloc[0].to_dict()
+    if user:
+        user_data = user.to_dict()
         store_data.update({
             'logged_in': True,
             'current_user': user_data,
             'current_page': 'home'
         })
         return dbc.Alert(f"Welcome back, {user_data.get('USER_FIRST_NAME')}!", color="success"), store_data
-
-    except Exception as e:
-        return dbc.Alert(f"Login error: {str(e)}", color="danger"), dash.no_update
+    else:
+        return dbc.Alert("Invalid User ID or credentials.", color="danger"), store_data
 
 
 # 5. created to make sign up logic
+# 5. Signup Logic - Save user data and proceed to pet registration
 @app.callback(
     Output('signup-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -528,7 +522,6 @@ def handle_login(n_clicks, email, password, store_data):
     State('signup-hide-name', 'value'),
     State('signup-password', 'value'),
     State('signup-password-confirm', 'value'),
-    State('signup-email', 'value'),
     State('state-store', 'data'),
     prevent_initial_call=True
 )
@@ -542,6 +535,14 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
     #  Check all required fields are completed
     if not all([first_name, last_name, email, dob, contact, password]):
         return dbc.Alert("Please fill in all required fields (Name, Email, DOB, Contact, Password).",
+                  password, password_confirm, store_data):
+    """Handle user signup and save to CSV"""
+    if not n_clicks:
+        return dash.no_update, dash.no_update
+
+    # Validation: Check all required fields
+    if not all([first_name, last_name, dob, contact, password]):
+        return dbc.Alert("Please fill in all required fields (Name, DOB, Contact, Password).",
                          color="warning"), dash.no_update
 
     # Validate dropdown selections
@@ -590,9 +591,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
             'NO_OF_PETS': num_pets,
             'FIRST_TIME_OWNER': first_time,
             'INTRO_ESSAY_1': intro_essay if intro_essay else '',
-            'HIDE_MY_NAME': hide_name,
-            'USER_EMAIL': email,
-            'PASSWORD': password,
+            'HIDE_MY_NAME': hide_name
         }
 
 
@@ -614,6 +613,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
 
 
 # 5.5. this is made for saving pet data to CSV
+# 5.5. Pet Registration Logic - Save pet data to CSV
 @app.callback(
     Output('pet-registration-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
@@ -667,11 +667,9 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
         csv_path_pet = 'PET-DATA.csv'
         new_df = pd.DataFrame([new_pet])
         if os.path.exists(csv_path_pet):
-            existing_pet_df = pd.read_csv(csv_path_pet)
-            updated_df = pd.concat([existing_pet_df, new_df], ignore_index=True)
-            updated_df.to_csv(csv_path_pet, index=False)
+            new_df.to_csv(csv_path_pet, mode='a', header=False, index=False)
         else:
-            new_df.to_csv(csv_path_pet, index=False)
+            new_df.to_csv(csv_path_pet, mode='w', header=True, index=False)
 
         # Clear temp data and redirect to login
         store_data.pop('temp_user_id', None)
@@ -693,6 +691,7 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
 
 
 # 6. this is for content router
+# 6. Main App Content Router
 @app.callback(
     Output('app-content', 'children'),
     Input('state-store', 'data'),
@@ -722,6 +721,7 @@ def render_app_content(store_data):
 
 
 # 7. for matches logic it is crated
+# 7. Find Matches Logic 
 @app.callback(
     Output('matches-output', 'children'),
     Input('find-matches-button', 'n_clicks'),
@@ -792,6 +792,7 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     ])
 
 
+# 8. Dynamic Navlink Click Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('hidden-link-click', 'children'),
