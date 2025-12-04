@@ -13,6 +13,18 @@ import sys
 # elif update
 from data_loader import PetManager, LocationManager, UserManager
 
+import pandas as pd
+import os
+
+csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
+print(f"📁 CSV Path: {csv_path}")
+print(f"📁 Exists: {os.path.exists(csv_path)}")
+
+if os.path.exists(csv_path):
+    df = pd.read_csv(csv_path)
+    print(f"📊 Columns: {df.columns.tolist()}")
+    print(f"📊 First row:\n{df.iloc[0]}")
+
 PET_MGR = PetManager()
 LOC_MGR = LocationManager()
 USER_MGR = UserManager()
@@ -53,6 +65,8 @@ def login_layout():
         html.H3("Welcome Back! 🐕", className="mb-4 text-center"),
         dbc.Row(dbc.Col(dbc.Card(dbc.CardBody([
             html.H4("Login", className="card-title"),
+            dbc.Input(id="login-email", type="email", placeholder="Email", className="mb-3"),
+            dbc.Input(id="login-password", type="password", placeholder="Password", className="mb-3"),
             dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1,
                       max=1000),
             dbc.Input(id="login-password", type="password", placeholder="Password (ignored)", className="mb-3"),
@@ -391,6 +405,65 @@ def content_placeholder(title: str):
         color="warning")])
 
 
+def profile_content(user_data: Dict[str, Any]):
+    """User profile page showing all user information"""
+
+    return html.Div([
+        html.H1("👤 My Profile", className="main-header"),
+
+        # Personal Information Card
+        dbc.Card([
+            dbc.CardHeader(html.H4("Personal Information")),
+            dbc.CardBody([
+                dbc.Row([
+                    dbc.Col([
+                        html.P([html.Strong("Name: "),
+                                f"{user_data.get('USER_FIRST_NAME', '')} {user_data.get('USER_LAST_NAME', '')}"]),
+                        html.P([html.Strong("Email: "), user_data.get('email', 'N/A')]),
+                        html.P([html.Strong("Date of Birth: "), user_data.get('USER_DOB', 'N/A')]),
+                        html.P([html.Strong("Gender: "), user_data.get('USER_GENDER', 'N/A')]),
+                    ], md=6),
+                    dbc.Col([
+                        html.P([html.Strong("Location: "), user_data.get('USER_LOCATION', 'N/A')]),
+                        html.P([html.Strong("Contact: "), user_data.get('USER_CONTACT', 'N/A')]),
+                        html.P([html.Strong("Education: "), user_data.get('USER_EDU', 'N/A')]),
+                        html.P([html.Strong("Diet: "), user_data.get('USER_DIET', 'N/A')]),
+                    ], md=6),
+                ])
+            ])
+        ], className="mb-4"),
+
+        # Pet Information Card
+        dbc.Card([
+            dbc.CardHeader(html.H4("Pet Information")),
+            dbc.CardBody([
+                html.P([html.Strong("Number of Pets: "), str(user_data.get('NO_OF_PETS', 'N/A'))]),
+                html.P([html.Strong("First Time Owner: "), user_data.get('FIRST_TIME_OWNER', 'N/A')]),
+            ])
+        ], className="mb-4"),
+
+        # Introduction Card
+        dbc.Card([
+            dbc.CardHeader(html.H4("About Me")),
+            dbc.CardBody([
+                html.P(user_data.get('INTRO_ESSAY_1', 'No introduction provided yet.'))
+            ])
+        ], className="mb-4"),
+
+        # Privacy Settings Card
+        dbc.Card([
+            dbc.CardHeader(html.H4("Privacy Settings")),
+            dbc.CardBody([
+                html.P([html.Strong("Hide Last Name: "), user_data.get('HIDE_MY_NAME', 'No')])
+            ])
+        ], className="mb-4"),
+
+        # Edit Button (optional)
+        dbc.Button("Edit Profile", color="primary", className="mt-3", disabled=True),
+        html.Small(" (Coming soon)", className="text-muted")
+    ])
+
+#  MAIN LAYOUT AND ROUTING
 #  Main Layout and Routing
 
 app.layout = html.Div([
@@ -488,6 +561,31 @@ def handle_login(n_clicks, user_id, password, store_data):
     if not n_clicks:
         return dash.no_update, dash.no_update
 
+    if not email or not password:
+        return dbc.Alert("Please enter both Email and Password.", color="warning"), dash.no_update
+
+    try:
+
+        csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
+        df = pd.read_csv(csv_path)
+
+
+        user_row = df[df['email'].str.strip().str.lower() == email.strip().lower()]
+
+        if user_row.empty:
+            return dbc.Alert("Email not found.", color="danger"), dash.no_update
+
+        stored_pass = str(user_row.iloc[0]['password']).replace('.0', '').strip()
+        input_pass = str(password).strip()
+
+        print(f"🔑 Stored: '{stored_pass}' (type: {type(user_row.iloc[0]['password'])})")
+        print(f"🔑 Input: '{input_pass}'")
+        print(f"🔑 Match: {stored_pass == input_pass}")
+
+        if stored_pass != input_pass:
+            return dbc.Alert("Incorrect password.", color="danger"), dash.no_update
+
+        user_data = user_row.iloc[0].to_dict()
     user = USER_MGR.get_user(user_id)
 
     if user:
@@ -715,7 +813,7 @@ def render_app_content(store_data):
     elif current_page == 'locations':
         return content_placeholder("📍 Pet-Friendly Locations")
     elif current_page == 'profile':
-        return content_placeholder("👤 My Profile")
+        return profile_content(user)
     else:
         return content_placeholder("Page Not Found")
 

@@ -27,6 +27,8 @@ class User:
         self.s_no = user_data.get('S_NO')
         self.first_name = user_data.get('USER_FIRST_NAME', '')
         self.last_name = user_data.get('USER_LAST_NAME', '')
+        self.email = user_data.get('email', '')
+        self.password = user_data.get('password', '')
         self.location = user_data.get('USER_LOCATION', '')
         self.contact = user_data.get('USER_CONTACT', '')
         self.hide_name = user_data.get('HIDE_MY_NAME', 'No')  # 'No' or 0, 'Yes' or 1

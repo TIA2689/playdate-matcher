@@ -49,6 +49,7 @@ class DatabaseManager:
 
 class UserManager(DatabaseManager):
     """"connects, runs a query, and outputs the results as a dictionary list. """
+
     def get_user(self, user_id: int) -> Optional[User]:
         query = "SELECT * FROM users WHERE S_NO = ?"
         result = self._execute_query(query, (user_id,), fetch_one=True)
@@ -57,6 +58,12 @@ class UserManager(DatabaseManager):
     def get_all_users_data(self) -> List[Dict]:
         query = "SELECT * FROM users"
         return self._execute_query(query) or []
+
+    def get_user_by_email(self, email: str) -> Optional[User]:
+        """Get user by email address"""
+        query = "SELECT * FROM users WHERE USER_EMAIL = ?"
+        result = self._execute_query(query, (email,), fetch_one=True)
+        return User(result[0]) if result else None
 
 
 class PetManager(DatabaseManager):
@@ -131,6 +138,19 @@ class LocationManager(DatabaseManager):
         return [Location(data) for data in results] if results else []
 
 
+def initialize_database_and_managers():
+    """creates managers and, if CSVs are missing, initializes the database."""
+
+    import os
+
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_user = os.path.join(base_dir, '..', 'data', 'USER-DATA.csv')
+    csv_pet = os.path.join(base_dir, '..', 'data', 'PET-DATA.csv')
+    csv_loc = os.path.join(base_dir, '..', 'data', 'MEETUP_LOCATIONS.csv')
+
+    if not os.path.exists(DB_NAME):
+        print(f"🔴 WARNING: Database '{DB_NAME}' not found. Creating from CSVs...")
 
 def initialize_database_and_managers():
     """creates managers and, if CSVs are missing, initializes the database."""
@@ -143,11 +163,9 @@ def initialize_database_and_managers():
         try:
             conn = sqlite3.connect(DB_NAME)
 
-
-            users_df = pd.read_csv('data/USER-DATA.csv')
-            pets_df = pd.read_csv('data/PET-DATA.csv')
-            locations_df = pd.read_csv('data/MEETUP_LOCATIONS.csv')
-
+            users_df = pd.read_csv(csv_user)
+            pets_df = pd.read_csv(csv_pet)
+            locations_df = pd.read_csv(csv_loc)
 
             users_df.to_sql('users', conn, if_exists='replace', index=False)
             pets_df.to_sql('pets', conn, if_exists='replace', index=False)
