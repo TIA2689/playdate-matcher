@@ -152,6 +152,14 @@ def initialize_database_and_managers():
     if not os.path.exists(DB_NAME):
         print(f"🔴 WARNING: Database '{DB_NAME}' not found. Creating from CSVs...")
 
+def initialize_database_and_managers():
+    """creates managers and, if CSVs are missing, initializes the database."""
+
+
+    if not os.path.exists(DB_NAME):
+
+        print(f"🔴 WARNING: Database '{DB_NAME}' not found. Please run the previous SQLite script to create it.")
+
         try:
             conn = sqlite3.connect(DB_NAME)
 
@@ -167,6 +175,7 @@ def initialize_database_and_managers():
             print("✅ Database created successfully from CSVs!")
         except Exception as e:
             print(f"❌ Error creating database: {e}")
+
 
     global USER_MGR, PET_MGR, LOC_MGR
     USER_MGR = UserManager()
