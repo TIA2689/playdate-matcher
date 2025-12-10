@@ -49,21 +49,31 @@ user3@example.com	 nY2LcBMo3gl0
 user4@example.com	 QghOxpYEL0H7
 user5@example.com	 zzVpLbgxx2AS
 
-/data/
-    USER-DATA.csv
-    PET-DATA.csv
-    MEETUP_LOCATIONS.csv
-
-/database/
-    playdate.db
-
-/src/
-    app.py              # Dash GUI + layout + callbacks
-    match_algorithm.py  # Compatibility scoring + match ranking
-    data_loader.py      # DB managers, CSV/SQL loaders, data prep
-    models.py           # Pet, User, Location classes (data models)
-    utils.py            # Small helper functions
-
+'''
+PetPlayDateMatcher/
+├── README.md                    ← Main project README
+├── requirements.txt             ← Dependencies
+│
+├── data/
+│   ├── README.md               ← Rename data_README.md to this
+│   ├── USER-DATA.csv
+│   ├── PET-DATA.csv            ← Replace with new one!
+│   └── MEETUP_LOCATIONS.csv
+│
+├── src/
+│   ├── README.md               ← Rename src_README.md to this
+│   ├── app.py
+│   ├── data_loader.py          ← You already have this
+│   ├── models.py
+│   └── init_database.py
+│
+└── tests/
+    ├── README.md               ← Rename tests_README.md to this
+    ├── conftest.py
+    ├── test_models.py
+    ├── test_data_loader.py
+    └── test_compatibility.py
+'''
 ```
 
 README.md
