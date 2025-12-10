@@ -16,14 +16,16 @@ from data_loader import PetManager, LocationManager, UserManager
 import pandas as pd
 import os
 
-csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
+# FIXED: Use current directory for CSV storage instead of relative path
+csv_path = os.path.join(os.getcwd(), 'USER-DATA.csv')
 print(f"📁 CSV Path: {csv_path}")
 print(f"📁 Exists: {os.path.exists(csv_path)}")
 
 if os.path.exists(csv_path):
     df = pd.read_csv(csv_path)
     print(f"📊 Columns: {df.columns.tolist()}")
-    print(f"📊 First row:\n{df.iloc[0]}")
+    if len(df) > 0:
+        print(f"📊 First row:\n{df.iloc[0]}")
 
 PET_MGR = PetManager()
 LOC_MGR = LocationManager()
@@ -476,7 +478,7 @@ def locations_content(store_data: Dict[str, Any]):
         # FALLBACK: Try reading directly from CSV
         print("⚠️ No data from LocationManager, trying direct CSV read...")
         try:
-            csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'MEETUP_LOCATIONS.csv')
+            csv_path = os.path.join(os.getcwd(), 'MEETUP_LOCATIONS.csv')
             print(f"📁 CSV path: {csv_path}")
             print(f"📁 CSV exists: {os.path.exists(csv_path)}")
 
@@ -901,8 +903,8 @@ def handle_signup(n_clicks, first_name, last_name, email, dob, gender, contact, 
                              color="warning"), dash.no_update
 
     try:
-        # Get next ID from CSV
-        csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
+        # Get next ID from CSV - FIXED PATH
+        csv_path = os.path.join(os.getcwd(), 'USER-DATA.csv')
         if os.path.exists(csv_path):
             existing_df = pd.read_csv(csv_path)
             next_id = int(existing_df['S_NO'].max() + 1) if not existing_df.empty else 1
@@ -1052,8 +1054,8 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
             'PET_DESCRIPTION': pet_desc if pet_desc else ''
         }
 
-        # it is done for adding data to the csv
-        csv_path_pet = 'PET-DATA.csv'
+        # it is done for adding data to the csv - FIXED PATH
+        csv_path_pet = os.path.join(os.getcwd(), 'PET-DATA.csv')
         new_df = pd.DataFrame([new_pet])
         if os.path.exists(csv_path_pet):
             new_df.to_csv(csv_path_pet, mode='a', header=False, index=False)
