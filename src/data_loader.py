@@ -141,10 +141,11 @@ class LocationManager(DatabaseManager):
 def initialize_database_and_managers():
     """creates managers and, if CSVs are missing, initializes the database."""
 
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    csv_user = os.path.join(base_dir, '..', 'data', 'USER-DATA.csv')
-    csv_pet = os.path.join(base_dir, '..', 'data', 'PET-DATA.csv')
-    csv_loc = os.path.join(base_dir, '..', 'data', 'MEETUP_LOCATIONS.csv')
+    # FIXED: Use current working directory
+    base_dir = os.getcwd()
+    csv_user = os.path.join(base_dir, 'USER-DATA.csv')
+    csv_pet = os.path.join(base_dir, 'PET-DATA.csv')
+    csv_loc = os.path.join(base_dir, 'MEETUP_LOCATIONS.csv')
 
     if not os.path.exists(DB_NAME):
         print(f"🔴 WARNING: Database '{DB_NAME}' not found. Creating from CSVs...")
