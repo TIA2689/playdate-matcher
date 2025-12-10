@@ -1,12 +1,11 @@
-
 from typing import List, Dict, Optional
 from models import User, Pet, Location
 import sqlite3
 import os
 import pandas as pd
 
-
 DB_NAME = "playdate.db"
+
 
 class DatabaseManager:
     """This class made for all database interactions."""
@@ -37,7 +36,6 @@ class DatabaseManager:
                 return None
 
         except sqlite3.Error as e:
-
             print(f"Database error: {e}")
             return None
         finally:
@@ -128,21 +126,20 @@ class PetManager(DatabaseManager):
 
 class LocationManager(DatabaseManager):
     def get_all_locations_data(self) -> List[Dict]:
-        """Obtain a particular user's pet (S_NO)."""
+        """Get all locations from database"""
         query = "SELECT * FROM locations"
-        return self._execute_query(query) or []
+        result = self._execute_query(query) or []
+        print(f"📍 LocationManager: Found {len(result)} locations")
+        return result
 
     def get_suitable_playdates(self) -> List[Location]:
-        query = "SELECT * FROM locations WHERE DOG_PARK = 1 OR WALKING_PATH = 1"  # Simplified
+        query = "SELECT * FROM locations WHERE DOG_PARK = 1 OR WALKING_PATH = 1"
         results = self._execute_query(query)
         return [Location(data) for data in results] if results else []
 
 
 def initialize_database_and_managers():
     """creates managers and, if CSVs are missing, initializes the database."""
-
-    import os
-
 
     base_dir = os.path.dirname(os.path.abspath(__file__))
     csv_user = os.path.join(base_dir, '..', 'data', 'USER-DATA.csv')
@@ -152,21 +149,15 @@ def initialize_database_and_managers():
     if not os.path.exists(DB_NAME):
         print(f"🔴 WARNING: Database '{DB_NAME}' not found. Creating from CSVs...")
 
-def initialize_database_and_managers():
-    """creates managers and, if CSVs are missing, initializes the database."""
-
-
-    if not os.path.exists(DB_NAME):
-
-        print(f"🔴 WARNING: Database '{DB_NAME}' not found. Please run the previous SQLite script to create it.")
-
         try:
             conn = sqlite3.connect(DB_NAME)
 
+            # Read CSVs
             users_df = pd.read_csv(csv_user)
             pets_df = pd.read_csv(csv_pet)
             locations_df = pd.read_csv(csv_loc)
 
+            # Create tables
             users_df.to_sql('users', conn, if_exists='replace', index=False)
             pets_df.to_sql('pets', conn, if_exists='replace', index=False)
             locations_df.to_sql('locations', conn, if_exists='replace', index=False)
@@ -175,8 +166,10 @@ def initialize_database_and_managers():
             print("✅ Database created successfully from CSVs!")
         except Exception as e:
             print(f"❌ Error creating database: {e}")
+    else:
+        print(f"✅ Database '{DB_NAME}' found.")
 
-
+    # Initialize managers
     global USER_MGR, PET_MGR, LOC_MGR
     USER_MGR = UserManager()
     PET_MGR = PetManager()
@@ -184,5 +177,5 @@ def initialize_database_and_managers():
     print("✅ Managers initialized for Dash use.")
 
 
+# Run initialization
 initialize_database_and_managers()
-

@@ -467,6 +467,28 @@ def locations_content(store_data: Dict[str, Any]):
     # Get all locations data
     locations_data = LOC_MGR.get_all_locations_data()
 
+    # 🔍 DEBUG
+    print(f"🔍 locations_data type: {type(locations_data)}")
+    print(f"🔍 locations_data length: {len(locations_data) if locations_data else 'None'}")
+    print(f"🔍 locations_data content: {locations_data[:2] if locations_data else 'Empty'}")
+
+    if not locations_data:
+        # FALLBACK: Try reading directly from CSV
+        print("⚠️ No data from LocationManager, trying direct CSV read...")
+        try:
+            csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'MEETUP_LOCATIONS.csv')
+            print(f"📁 CSV path: {csv_path}")
+            print(f"📁 CSV exists: {os.path.exists(csv_path)}")
+
+            if os.path.exists(csv_path):
+                locations_df = pd.read_csv(csv_path)
+                locations_data = locations_df.to_dict('records')
+                print(f"✅ Loaded {len(locations_data)} locations from CSV directly!")
+            else:
+                return dbc.Alert(f"CSV not found at: {csv_path}", color="danger")
+        except Exception as e:
+            return dbc.Alert(f"Error loading locations: {str(e)}", color="danger")
+
     if not locations_data:
         return dbc.Alert("No locations found in the database.", color="warning")
 
@@ -554,7 +576,115 @@ def locations_content(store_data: Dict[str, Any]):
     ])
 
 
-#  MAIN LAYOUT AND ROUTING
+def favorites_content(store_data: Dict[str, Any]):
+    """Favorites page showing saved pets"""
+    favorite_ids = store_data.get('favorites', [])
+
+    if not favorite_ids:
+        return html.Div([
+            html.H1("⭐ My Favorites", className="main-header"),
+            dbc.Alert([
+                html.H4("No favorites yet!", className="alert-heading"),
+                html.P("Start adding pets to your favorites from the Find Matches page."),
+                dbc.Button("🐕 Find Matches", id="goto-matches-from-favorites", color="primary", className="mt-2")
+            ], color="info")
+        ])
+
+    # Get pet details for each favorite
+    favorite_cards = []
+    for pet_id in favorite_ids:
+        pet = PET_MGR.get_pet(pet_id)
+        if pet:
+            owner = USER_MGR.get_user(pet.s_no)
+            owner_name = owner.get_display_name() if owner else "Unknown Owner"
+
+            card = dbc.Card(dbc.CardBody([
+                dbc.Row([
+                    dbc.Col([
+                        html.H5(f"🐕 {pet.name}", className="card-title"),
+                        html.P(f"Breed: {pet.breed}"),
+                        html.P(f"Age: {pet.age} years"),
+                        html.P(f"Size: {pet.size}"),
+                    ], md=4),
+                    dbc.Col([
+                        html.P(f"Behavior: {pet.behavior}"),
+                        html.P(f"Health: {pet.health}"),
+                        html.P(f"Owner: {owner_name}"),
+                    ], md=4),
+                    dbc.Col([
+                        dbc.Button("❌ Remove", id={'type': 'remove-favorite', 'index': pet_id},
+                                   color="danger", outline=True, size="sm", className="mb-2 w-100"),
+                        dbc.Button("📅 Schedule Playdate", id={'type': 'schedule-from-fav', 'index': pet_id},
+                                   color="primary", size="sm", className="w-100"),
+                    ], md=4, className="text-end"),
+                ])
+            ]), className="shadow-sm mb-3")
+            favorite_cards.append(card)
+
+    return html.Div([
+        html.H1("⭐ My Favorites", className="main-header"),
+        html.H4(f"You have {len(favorite_cards)} favorite pet(s)", className="mb-4"),
+        *favorite_cards
+    ])
+
+
+def playdates_content(store_data: Dict[str, Any]):
+    """Playdates page showing scheduled playdates"""
+    playdate_ids = store_data.get('playdates', [])
+
+    if not playdate_ids:
+        return html.Div([
+            html.H1("📅 My Playdates", className="main-header"),
+            dbc.Alert([
+                html.H4("No playdates scheduled yet!", className="alert-heading"),
+                html.P("Start scheduling playdates from the Find Matches page."),
+                dbc.Button("🐕 Find Matches", id="goto-matches-from-playdates", color="primary", className="mt-2")
+            ], color="info")
+        ])
+
+    # Get pet details for each playdate
+    playdate_cards = []
+    for pet_id in playdate_ids:
+        pet = PET_MGR.get_pet(pet_id)
+        if pet:
+            owner = USER_MGR.get_user(pet.s_no)
+            owner_name = owner.get_display_name() if owner else "Unknown Owner"
+            owner_contact = owner.contact if owner else "N/A"
+
+            card = dbc.Card(dbc.CardBody([
+                dbc.Row([
+                    dbc.Col([
+                        html.H5(f"🐕 {pet.name}", className="card-title"),
+                        html.P(f"Breed: {pet.breed}"),
+                        html.P(f"Age: {pet.age} years"),
+                        html.P(f"Size: {pet.size}"),
+                    ], md=3),
+                    dbc.Col([
+                        html.P(f"Behavior: {pet.behavior}"),
+                        html.P(f"Owner: {owner_name}"),
+                        html.P(f"Contact: {owner_contact}"),
+                    ], md=3),
+                    dbc.Col([
+                        html.Div([
+                            html.Strong("Status:", className="d-block mb-2"),
+                            dbc.Badge("Pending", color="warning", className="mb-2"),
+                            html.P("Waiting for confirmation", className="text-muted small")
+                        ])
+                    ], md=3),
+                    dbc.Col([
+                        dbc.Button("❌ Cancel", id={'type': 'cancel-playdate', 'index': pet_id},
+                                   color="danger", outline=True, size="sm", className="w-100"),
+                    ], md=3, className="text-end"),
+                ])
+            ]), className="shadow-sm mb-3")
+            playdate_cards.append(card)
+
+    return html.Div([
+        html.H1("📅 My Playdates", className="main-header"),
+        html.H4(f"You have {len(playdate_cards)} scheduled playdate(s)", className="mb-4"),
+        *playdate_cards
+    ])
+
 #  Main Layout and Routing
 
 app.layout = html.Div([
@@ -656,37 +786,46 @@ def handle_login(n_clicks, email, password, store_data):
         return dbc.Alert("Please enter both Email and Password.", color="warning"), dash.no_update
 
     try:
-        csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
-        df = pd.read_csv(csv_path)
+        import sqlite3
+        conn = sqlite3.connect('playdate.db')
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
 
-        # Email'e göre kullanıcı ara
-        user_row = df[df['email'].str.strip().str.lower() == email.strip().lower()]
+        # Database'den email ile kullanıcı ara
+        cursor.execute("SELECT * FROM users WHERE LOWER(email) = LOWER(?)", (email.strip(),))
+        user_row = cursor.fetchone()
 
-        if user_row.empty:
-            return dbc.Alert("Email not found.", color="danger"), dash.no_update
+        if not user_row:
+            conn.close()
+            print(f"❌ Email not found in database: {email}")
+            return dbc.Alert(f"Email not found: {email}", color="danger"), dash.no_update
 
-        stored_pass_raw = user_row.iloc[0]['password']
+        # User data'yı dict'e çevir
+        user_data = dict(user_row)
 
-        # if it is Float, convert integers
+        # Şifre kontrolü
+        stored_pass_raw = user_data.get('password')
+
         if pd.notna(stored_pass_raw):
             if isinstance(stored_pass_raw, float):
                 stored_pass = str(int(stored_pass_raw))
             else:
                 stored_pass = str(stored_pass_raw).strip()
         else:
+            conn.close()
             return dbc.Alert("Password not set for this account.", color="danger"), dash.no_update
 
         input_pass = str(password).strip()
 
-        print(f"🔑 Stored password: '{stored_pass}' (original type: {type(stored_pass_raw)})")
-        print(f"🔑 Input password: '{input_pass}'")
-        print(f"🔑 Match: {stored_pass == input_pass}")
+        print(f"🔑 Match check: stored='{stored_pass}' vs input='{input_pass}'")
 
         if stored_pass != input_pass:
+            conn.close()
             return dbc.Alert("Incorrect password.", color="danger"), dash.no_update
 
-        user_data = user_row.iloc[0].to_dict()
+        conn.close()
 
+        # Login başarılı!
         store_data.update({
             'logged_in': True,
             'current_user': user_data,
@@ -697,6 +836,8 @@ def handle_login(n_clicks, email, password, store_data):
 
     except Exception as e:
         print(f"❌ Login error: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return dbc.Alert(f"Login error: {str(e)}", color="danger"), dash.no_update
 
 
@@ -727,7 +868,7 @@ def handle_login(n_clicks, email, password, store_data):
 def handle_signup(n_clicks, first_name, last_name, email, dob, gender, contact, location,
                   education, diet, num_pets, first_time, intro_essay, hide_name,
                   password, password_confirm, store_data):
-    """this function saves the info to CSV"""
+    """this function saves the info to CSV and Database"""
     if not n_clicks:
         return dash.no_update, dash.no_update
 
@@ -760,14 +901,15 @@ def handle_signup(n_clicks, first_name, last_name, email, dob, gender, contact, 
                              color="warning"), dash.no_update
 
     try:
+        # Get next ID from CSV
         csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
         if os.path.exists(csv_path):
             existing_df = pd.read_csv(csv_path)
-            next_id = existing_df['S_NO'].max() + 1 if not existing_df.empty else 1
+            next_id = int(existing_df['S_NO'].max() + 1) if not existing_df.empty else 1
         else:
             next_id = 1
 
-        # this is for creating new user data
+        # Create new user data
         new_user = {
             'S_NO': next_id,
             'USER_FIRST_NAME': first_name,
@@ -786,11 +928,70 @@ def handle_signup(n_clicks, first_name, last_name, email, dob, gender, contact, 
             'HIDE_MY_NAME': hide_name
         }
 
+        # 1. Save to CSV
         new_df = pd.DataFrame([new_user])
         if os.path.exists(csv_path):
             new_df.to_csv(csv_path, mode='a', header=False, index=False)
         else:
             new_df.to_csv(csv_path, mode='w', header=True, index=False)
+
+        print(f"✅ Saved user to CSV: {email}")
+
+        # 2. Save to Database
+        try:
+            import sqlite3
+            conn = sqlite3.connect('playdate.db')
+            cursor = conn.cursor()
+
+            # First, check what columns exist in the users table
+            cursor.execute("PRAGMA table_info(users)")
+            existing_columns = [row[1] for row in cursor.fetchall()]
+            print(f"📋 Existing columns in users table: {existing_columns}")
+
+            # Build dynamic INSERT based on existing columns
+            columns_to_insert = []
+            values_to_insert = []
+
+            column_map = {
+                'S_NO': next_id,
+                'USER_FIRST_NAME': first_name,
+                'USER_LAST_NAME': last_name,
+                'email': email,
+                'password': password,
+                'USER_DOB': dob,
+                'USER_GENDER': gender,
+                'USER_LOCATION': location,
+                'USER_CONTACT': contact,
+                'USER_EDU': education,
+                'USER_DIET': diet,
+                'NO_OF_PETS': num_pets,
+                'FIRST_TIME_OWNER': first_time,
+                'INTRO_ESSAY_1': intro_essay or '',
+                'HIDE_MY_NAME': hide_name
+            }
+
+            # Only insert columns that exist in the table
+            for col, val in column_map.items():
+                if col in existing_columns:
+                    columns_to_insert.append(col)
+                    values_to_insert.append(val)
+
+            placeholders = ', '.join(['?' for _ in columns_to_insert])
+            columns_str = ', '.join(columns_to_insert)
+
+            query = f"INSERT INTO users ({columns_str}) VALUES ({placeholders})"
+            print(f"📝 Executing: {query}")
+            print(f"📝 Values: {values_to_insert}")
+
+            cursor.execute(query, tuple(values_to_insert))
+            conn.commit()
+            conn.close()
+            print(f"✅ Saved user to Database: {email}")
+        except Exception as db_error:
+            print(f"❌ Database save error: {db_error}")
+            import traceback
+            traceback.print_exc()
+            # Continue anyway since CSV is saved
 
         store_data['temp_user_id'] = next_id
         store_data['temp_user_name'] = first_name
@@ -896,9 +1097,9 @@ def render_app_content(store_data):
     elif current_page == 'matches':
         return find_matches_content(user, store_data)
     elif current_page == 'favorites':
-        return content_placeholder("⭐ My Favorites")
+        return favorites_content(store_data)
     elif current_page == 'playdates':
-        return content_placeholder("📅 My Playdates")
+        return playdates_content(store_data)
     elif current_page == 'locations':
         return locations_content(store_data)
     elif current_page == 'profile':
@@ -1084,7 +1285,71 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
     ])
 
 
-# 8. Dynamic Navlink Click Handler
+# 8. Favorite Button Handler
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input({'type': 'favorite-button', 'index': dash.dependencies.ALL}, 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_favorite(n_clicks_list, store_data):
+    """Add/remove pets from favorites"""
+    ctx = callback_context
+    if not ctx.triggered or not any(n_clicks_list):
+        return dash.no_update
+
+    # Get which button was clicked
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    import json
+    button_data = json.loads(button_id)
+    pet_id = button_data['index']
+
+    # Toggle favorite
+    if 'favorites' not in store_data:
+        store_data['favorites'] = []
+
+    if pet_id in store_data['favorites']:
+        store_data['favorites'].remove(pet_id)
+        print(f"❌ Removed pet {pet_id} from favorites")
+    else:
+        store_data['favorites'].append(pet_id)
+        print(f"⭐ Added pet {pet_id} to favorites")
+
+    return store_data
+
+
+# 9. Schedule Button Handler
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input({'type': 'schedule-button', 'index': dash.dependencies.ALL}, 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_schedule(n_clicks_list, store_data):
+    """Schedule a playdate"""
+    ctx = callback_context
+    if not ctx.triggered or not any(n_clicks_list):
+        return dash.no_update
+
+    # Get which button was clicked
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    import json
+    button_data = json.loads(button_id)
+    pet_id = button_data['index']
+
+    # Add to playdates
+    if 'playdates' not in store_data:
+        store_data['playdates'] = []
+
+    # Check if already scheduled
+    if pet_id not in store_data['playdates']:
+        store_data['playdates'].append(pet_id)
+        print(f"📅 Scheduled playdate with pet {pet_id}")
+
+    return store_data
+
+
+# 10. Dynamic Navlink Click Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
     Input('hidden-link-click', 'children'),
@@ -1095,6 +1360,84 @@ def handle_page_navigation(page, store_data):
     """it handles the navigation"""
     if page:
         store_data['current_page'] = page
+    return store_data
+
+
+# 11. Remove from Favorites
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input({'type': 'remove-favorite', 'index': dash.dependencies.ALL}, 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def remove_favorite(n_clicks_list, store_data):
+    """Remove pet from favorites"""
+    ctx = callback_context
+    if not ctx.triggered or not any(n_clicks_list):
+        return dash.no_update
+
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    import json
+    button_data = json.loads(button_id)
+    pet_id = button_data['index']
+
+    if 'favorites' in store_data and pet_id in store_data['favorites']:
+        store_data['favorites'].remove(pet_id)
+        print(f"❌ Removed pet {pet_id} from favorites")
+
+    return store_data
+
+
+# 12. Cancel Playdate
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input({'type': 'cancel-playdate', 'index': dash.dependencies.ALL}, 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def cancel_playdate(n_clicks_list, store_data):
+    """Cancel a scheduled playdate"""
+    ctx = callback_context
+    if not ctx.triggered or not any(n_clicks_list):
+        return dash.no_update
+
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    import json
+    button_data = json.loads(button_id)
+    pet_id = button_data['index']
+
+    if 'playdates' in store_data and pet_id in store_data['playdates']:
+        store_data['playdates'].remove(pet_id)
+        print(f"❌ Cancelled playdate with pet {pet_id}")
+
+    return store_data
+
+
+# 13. Schedule from Favorites
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input({'type': 'schedule-from-fav', 'index': dash.dependencies.ALL}, 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def schedule_from_favorites(n_clicks_list, store_data):
+    """Schedule playdate from favorites page"""
+    ctx = callback_context
+    if not ctx.triggered or not any(n_clicks_list):
+        return dash.no_update
+
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    import json
+    button_data = json.loads(button_id)
+    pet_id = button_data['index']
+
+    if 'playdates' not in store_data:
+        store_data['playdates'] = []
+
+    if pet_id not in store_data['playdates']:
+        store_data['playdates'].append(pet_id)
+        print(f"📅 Scheduled playdate with pet {pet_id} from favorites")
+
     return store_data
 
 

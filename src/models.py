@@ -51,7 +51,7 @@ class Pet:
     def __init__(self, pet_data: Dict):
         self.s_no = pet_data.get('S_NO')  # Owner ID
         self.name = pet_data.get('PET_NAME', '')
-        self.age = pet_data.get('PET_AGE', 0)
+        self.age = float(pet_data.get('PET_AGE', 0))  # Convert to float for age calculations
         self.gender = pet_data.get('PET_GENDER', '')
         self.breed = pet_data.get('PET_BREED', 'Unknown Mix')
         self.color = pet_data.get('PET_COLOR', '')
@@ -59,7 +59,60 @@ class Pet:
         self.size = pet_data.get('PET_SIZE', 'medium')
         self.health = pet_data.get('PET_HEALTH', 'no')
 
+    def calculate_compatibility(self, other_pet: 'Pet') -> int:
+        """
+        Calculate compatibility score (0-100) between this pet and another pet
+        Based on multiple factors: behavior, size, age, health
+        """
+        score = 0
 
+        # 1. Behavior Match (40 points max) - MOST IMPORTANT
+        if self.behavior == 'Friendly' and other_pet.behavior == 'Friendly':
+            score += 40
+        elif self.behavior == 'Friendly' or other_pet.behavior == 'Friendly':
+            score += 20  # One friendly is better than none
+        else:
+            score += 5  # Both not friendly - risky but possible
+
+        # 2. Size Compatibility (25 points max)
+        size_map = {'small': 1, 'medium': 2, 'large': 3}
+        self_size = size_map.get(str(self.size).lower(), 2)
+        other_size = size_map.get(str(other_pet.size).lower(), 2)
+        size_diff = abs(self_size - other_size)
+
+        if size_diff == 0:
+            score += 25  # Same size - perfect match
+        elif size_diff == 1:
+            score += 15  # Close size - good match
+        else:
+            score += 5  # Different size - still okay with supervision
+
+        # 3. Age Compatibility (20 points max)
+        age_diff = abs(self.age - other_pet.age)
+
+        if age_diff <= 1:
+            score += 20  # Very close in age
+        elif age_diff <= 3:
+            score += 15  # Close in age
+        elif age_diff <= 5:
+            score += 10  # Moderate age difference
+        else:
+            score += 5  # Large age difference
+
+        # 4. Health Status (15 points max)
+        # Convert health to boolean
+        self_healthy = str(self.health).lower() in ('yes', '1', 'true')
+        other_healthy = str(other_pet.health).lower() in ('yes', '1', 'true')
+
+        if self_healthy and other_healthy:
+            score += 15  # Both healthy - perfect for active play
+        elif self_healthy or other_healthy:
+            score += 8  # One healthy - still good
+        else:
+            score += 3  # Both have health issues - gentle play needed
+
+        # Ensure score is between 0-100
+        return min(100, max(0, score))
 
     def to_dict(self) -> Dict:
         return {'S_NO': self.s_no, 'PET_NAME': self.name, 'PET_AGE': self.age, 'PET_SIZE': self.size,
