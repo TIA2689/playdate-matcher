@@ -304,13 +304,12 @@ pip install -r requirements.txt
 - **User Records**: 3,005
 - **Pet Records**: 1,001
 - **Location Records**: 50
-- **Files**: 12 Python files
+- **Files**: 8 Python files
 - **Test Coverage**: 100% for core functionality
 
 ---
 
-## 🎓 Course Requirements Met
-
+## 🎓 Program Specifics
 ### Module Requirements
 
 ✅ **Dash (GUI Module)**
@@ -355,11 +354,6 @@ Each folder contains detailed README files:
 ## 📄 License
 
 This project is created as part of an academic assignment for EE 551-C at Stevens Institute of Technology.
-
----
-## 🔗 Repository
-
-GitHub: https://github.com/TIA2689/playdate-matcher
 
 ---
 
