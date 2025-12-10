@@ -40,6 +40,8 @@ The app operates through a **Dash web interface**, utilizes **Pandas** for data 
 - Starting with this URL ; http://127.0.0.1:8050/
 
 If desired, it can be checked with the first 5 users' login data.
+
+```
 email              Password
 user1@example.com	 Iz0yUBIzyA0M
 user2@example.com	 GLHgBgmBQldI
@@ -47,8 +49,6 @@ user3@example.com	 nY2LcBMo3gl0
 user4@example.com	 QghOxpYEL0H7
 user5@example.com	 zzVpLbgxx2AS
 
-
-```
 /data/
     USER-DATA.csv
     PET-DATA.csv
