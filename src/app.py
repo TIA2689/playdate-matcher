@@ -35,7 +35,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.CERULEAN],
                 suppress_callback_exceptions=True)
 
 # Extracts the underlying Flask server instance from the Dash app.
-# This is necessary if you want to deploy the application or add custom routes/handling 
+# This is necessary if you want to deploy the application or add custom routes/handling
 # that are specific to the Flask framework.
 server = app.server
 
@@ -67,9 +67,6 @@ def login_layout():
             html.H4("Login", className="card-title"),
             dbc.Input(id="login-email", type="email", placeholder="Email", className="mb-3"),
             dbc.Input(id="login-password", type="password", placeholder="Password", className="mb-3"),
-            dbc.Input(id="login-user-id", type="number", placeholder="User ID (e.g., 1)", className="mb-3", min=1,
-                      max=1000),
-            dbc.Input(id="login-password", type="password", placeholder="Password (ignored)", className="mb-3"),
             dbc.Button("Login", id="login-button", color="primary", className="w-100 mb-3"),
             html.Div(id="login-output", className="text-center mb-2"),
             html.Hr(),
@@ -77,6 +74,7 @@ def login_layout():
                        className="w-100"),
         ]), className="p-4"), width=6, lg=4, className="mx-auto"))
     ], className="mt-5")
+
 
 # Defining the function that generates the entire HTML layout for the sign-up page.
 def signup_layout():
@@ -107,7 +105,7 @@ def signup_layout():
             dbc.Input(id="signup-contact", type="tel", placeholder="Phone Number (10 digits)", className="mb-2",
                       maxLength=10, pattern="[0-9]{10}"),
             dbc.Select(
-                id="signup-location",placeholder="Location",
+                id="signup-location", placeholder="Location",
                 options=[
                     {"label": "Select Hoboken Neighborhood", "value": "", "disabled": True},
                     {"label": "Castle Point", "value": "Castle Point"},
@@ -188,7 +186,7 @@ def signup_layout():
             # Privacy Settings
             html.H6("Privacy", className="mt-3 mb-2"),
             dbc.Select(
-                id="signup-hide-name",  placeholder="Hide My Last Name?",
+                id="signup-hide-name", placeholder="Hide My Last Name?",
                 options=[
                     {"label": "Hide My Last Name?", "value": "", "disabled": True},
                     {"label": "Yes, keep it private", "value": "Yes"},
@@ -298,6 +296,7 @@ def pet_registration_layout(user_name: str):
         ]), className="p-4"), width=6, lg=5, className="mx-auto"))
     ], className="mt-5")
 
+
 #  Main App Layout Shell
 
 def create_main_layout(user_data: Dict[str, Any], current_page: str):
@@ -326,8 +325,6 @@ def create_main_layout(user_data: Dict[str, Any], current_page: str):
     hidden_link_click = html.Div(id='hidden-link-click', style={'display': 'none'})
 
     return dbc.Row([sidebar, content, hidden_link_click], className="g-0")
-
-
 
 
 def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
@@ -381,7 +378,7 @@ def home_content(store_data: Dict[str, Any]):
 
     total_pets = len(pets_df) if not pets_df.empty else 0
     friendly_pets = len(pets_df[pets_df['PET_BEHAVIOUR'] == 'Friendly']) if not pets_df.empty else 0
-    dog_parks = len(locations_df[locations_df['DOG_PARK'] == 1]) if not locations_df.empty else 0
+    dog_parks = len(locations_df[locations_df['DOG_PARK'] == '1']) if not locations_df.empty else 0
     my_favorites = len(store_data.get('favorites', []))
 
     stats_cards = dbc.Row([
@@ -463,6 +460,100 @@ def profile_content(user_data: Dict[str, Any]):
         html.Small(" (Coming soon)", className="text-muted")
     ])
 
+
+def locations_content(store_data: Dict[str, Any]):
+    """Pet-friendly locations page with filtering"""
+
+    # Get all locations data
+    locations_data = LOC_MGR.get_all_locations_data()
+
+    if not locations_data:
+        return dbc.Alert("No locations found in the database.", color="warning")
+
+    locations_df = pd.DataFrame(locations_data)
+
+    # Statistics cards
+    total_locations = len(locations_df)
+    dog_parks = len(locations_df[locations_df['DOG_PARK'] == '1']) if 'DOG_PARK' in locations_df.columns else 0
+    restaurants = len(locations_df[locations_df['RESTAURANT'] == '1']) if 'RESTAURANT' in locations_df.columns else 0
+    cafes = len(locations_df[locations_df['CAFE'] == '1']) if 'CAFE' in locations_df.columns else 0
+
+    stats_cards = dbc.Row([
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("📍 Total Locations"),
+            html.H2(total_locations)
+        ]), color="primary", outline=True), md=3),
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("🏞️ Dog Parks"),
+            html.H2(dog_parks)
+        ]), color="success", outline=True), md=3),
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("🍽️ Restaurants"),
+            html.H2(restaurants)
+        ]), color="warning", outline=True), md=3),
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("☕ Cafes"),
+            html.H2(cafes)
+        ]), color="info", outline=True), md=3),
+    ], className="mb-4")
+
+    # Filter section
+    filter_section = dbc.Card(dbc.CardBody([
+        html.H5("🔍 Filter Locations", className="mb-3"),
+        dbc.Row([
+            dbc.Col([
+                dbc.Label("Location Type:"),
+                dcc.Dropdown(
+                    id="filter-location-type",
+                    options=[
+                        {"label": "All Types", "value": "all"},
+                        {"label": "🏞️ Dog Parks", "value": "dog_park"},
+                        {"label": "🍽️ Restaurants", "value": "restaurant"},
+                        {"label": "✂️ Groomers", "value": "groomer"},
+                        {"label": "🚶 Walking Paths", "value": "walking_path"},
+                        {"label": "☕ Cafes", "value": "cafe"},
+                    ],
+                    value="all",
+                    clearable=False
+                )
+            ], md=4),
+            dbc.Col([
+                dbc.Label("Environment:"),
+                dcc.Dropdown(
+                    id="filter-environment",
+                    options=[
+                        {"label": "All", "value": "all"},
+                        {"label": "🏠 Indoor", "value": "indoor"},
+                        {"label": "🌳 Outdoor", "value": "outdoor"},
+                    ],
+                    value="all",
+                    clearable=False
+                )
+            ], md=4),
+            dbc.Col([
+                dbc.Label("ZIP Code:"),
+                dbc.Input(
+                    id="filter-zipcode",
+                    type="text",
+                    placeholder="Enter ZIP code",
+                    className="mb-2"
+                )
+            ], md=4),
+        ]),
+        dbc.Button("🔍 Apply Filters", id="apply-location-filters", color="primary", className="w-100 mt-3")
+    ]), className="mb-4")
+
+    return html.Div([
+        html.H1("📍 Pet-Friendly Locations", className="main-header"),
+        stats_cards,
+        filter_section,
+        dcc.Loading(
+            id="loading-locations",
+            children=html.Div(id="locations-list-output")
+        )
+    ])
+
+
 #  MAIN LAYOUT AND ROUTING
 #  Main Layout and Routing
 
@@ -485,7 +576,6 @@ app.layout = html.Div([
 def router(store_data):
     """Simple router - just reads state and displays appropriate page"""
 
-
     if not store_data['logged_in']:
         current_page = store_data.get('current_page', 'login')
 
@@ -498,6 +588,7 @@ def router(store_data):
             return login_layout()
     else:
         return create_main_layout(store_data['current_user'], store_data['current_page'])
+
 
 # 2. for logging out
 # 2. Logout Handler
@@ -552,12 +643,12 @@ def handle_goto_login(n_clicks, store_data):
     Output('login-output', 'children'),
     Output('state-store', 'data', allow_duplicate=True),
     Input('login-button', 'n_clicks'),
-    State('login-user-id', 'value'),
+    State('login-email', 'value'),
     State('login-password', 'value'),
     State('state-store', 'data'),
     prevent_initial_call=True
 )
-def handle_login(n_clicks, user_id, password, store_data):
+def handle_login(n_clicks, email, password, store_data):
     if not n_clicks:
         return dash.no_update, dash.no_update
 
@@ -565,39 +656,48 @@ def handle_login(n_clicks, user_id, password, store_data):
         return dbc.Alert("Please enter both Email and Password.", color="warning"), dash.no_update
 
     try:
-
         csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
         df = pd.read_csv(csv_path)
 
-
+        # Email'e göre kullanıcı ara
         user_row = df[df['email'].str.strip().str.lower() == email.strip().lower()]
 
         if user_row.empty:
             return dbc.Alert("Email not found.", color="danger"), dash.no_update
 
-        stored_pass = str(user_row.iloc[0]['password']).replace('.0', '').strip()
+        stored_pass_raw = user_row.iloc[0]['password']
+
+        # if it is Float, convert integers
+        if pd.notna(stored_pass_raw):
+            if isinstance(stored_pass_raw, float):
+                stored_pass = str(int(stored_pass_raw))
+            else:
+                stored_pass = str(stored_pass_raw).strip()
+        else:
+            return dbc.Alert("Password not set for this account.", color="danger"), dash.no_update
+
         input_pass = str(password).strip()
 
-        print(f"🔑 Stored: '{stored_pass}' (type: {type(user_row.iloc[0]['password'])})")
-        print(f"🔑 Input: '{input_pass}'")
+        print(f"🔑 Stored password: '{stored_pass}' (original type: {type(stored_pass_raw)})")
+        print(f"🔑 Input password: '{input_pass}'")
         print(f"🔑 Match: {stored_pass == input_pass}")
 
         if stored_pass != input_pass:
             return dbc.Alert("Incorrect password.", color="danger"), dash.no_update
 
         user_data = user_row.iloc[0].to_dict()
-    user = USER_MGR.get_user(user_id)
 
-    if user:
-        user_data = user.to_dict()
         store_data.update({
             'logged_in': True,
             'current_user': user_data,
             'current_page': 'home'
         })
+
         return dbc.Alert(f"Welcome back, {user_data.get('USER_FIRST_NAME')}!", color="success"), store_data
-    else:
-        return dbc.Alert("Invalid User ID or credentials.", color="danger"), store_data
+
+    except Exception as e:
+        print(f"❌ Login error: {str(e)}")
+        return dbc.Alert(f"Login error: {str(e)}", color="danger"), dash.no_update
 
 
 # 5. created to make sign up logic
@@ -608,6 +708,7 @@ def handle_login(n_clicks, user_id, password, store_data):
     Input('signup-button', 'n_clicks'),
     State('signup-first-name', 'value'),
     State('signup-last-name', 'value'),
+    State('signup-email', 'value'),
     State('signup-dob', 'value'),
     State('signup-gender', 'value'),
     State('signup-contact', 'value'),
@@ -623,24 +724,16 @@ def handle_login(n_clicks, user_id, password, store_data):
     State('state-store', 'data'),
     prevent_initial_call=True
 )
-def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, location,
+def handle_signup(n_clicks, first_name, last_name, email, dob, gender, contact, location,
                   education, diet, num_pets, first_time, intro_essay, hide_name,
-                  password, password_confirm, email, store_data):
+                  password, password_confirm, store_data):
     """this function saves the info to CSV"""
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-    #  Check all required fields are completed
+    # Validation: Check all required fields
     if not all([first_name, last_name, email, dob, contact, password]):
         return dbc.Alert("Please fill in all required fields (Name, Email, DOB, Contact, Password).",
-                  password, password_confirm, store_data):
-    """Handle user signup and save to CSV"""
-    if not n_clicks:
-        return dash.no_update, dash.no_update
-
-    # Validation: Check all required fields
-    if not all([first_name, last_name, dob, contact, password]):
-        return dbc.Alert("Please fill in all required fields (Name, DOB, Contact, Password).",
                          color="warning"), dash.no_update
 
     # Validate dropdown selections
@@ -667,8 +760,7 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
                              color="warning"), dash.no_update
 
     try:
-
-        csv_path = 'USER-DATA.csv'
+        csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'USER-DATA.csv')
         if os.path.exists(csv_path):
             existing_df = pd.read_csv(csv_path)
             next_id = existing_df['S_NO'].max() + 1 if not existing_df.empty else 1
@@ -680,6 +772,8 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
             'S_NO': next_id,
             'USER_FIRST_NAME': first_name,
             'USER_LAST_NAME': last_name,
+            'email': email,
+            'password': password,
             'USER_DOB': dob,
             'USER_GENDER': gender,
             'USER_LOCATION': location,
@@ -692,13 +786,11 @@ def handle_signup(n_clicks, first_name, last_name, dob, gender, contact, locatio
             'HIDE_MY_NAME': hide_name
         }
 
-
         new_df = pd.DataFrame([new_user])
         if os.path.exists(csv_path):
             new_df.to_csv(csv_path, mode='a', header=False, index=False)
         else:
             new_df.to_csv(csv_path, mode='w', header=True, index=False)
-
 
         store_data['temp_user_id'] = next_id
         store_data['temp_user_name'] = first_name
@@ -735,7 +827,6 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
     if not n_clicks:
         return dash.no_update, dash.no_update
 
-
     if not all([pet_name, pet_age, pet_breed, pet_color]):
         return dbc.Alert("Please fill in all required fields.", color="warning"), dash.no_update
 
@@ -743,7 +834,6 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
         return dbc.Alert("Please select options from all dropdown menus.", color="warning"), dash.no_update
 
     try:
-
         user_id = store_data.get('temp_user_id')
 
         # this is made for create new pet data
@@ -787,7 +877,6 @@ def handle_pet_registration(n_clicks, pet_name, pet_age, pet_gender, pet_breed, 
         return dbc.Alert(f"Error saving pet data: {str(e)}", color="danger"), dash.no_update
 
 
-
 # 6. this is for content router
 # 6. Main App Content Router
 @app.callback(
@@ -811,7 +900,7 @@ def render_app_content(store_data):
     elif current_page == 'playdates':
         return content_placeholder("📅 My Playdates")
     elif current_page == 'locations':
-        return content_placeholder("📍 Pet-Friendly Locations")
+        return locations_content(store_data)
     elif current_page == 'profile':
         return profile_content(user)
     else:
@@ -819,7 +908,7 @@ def render_app_content(store_data):
 
 
 # 7. for matches logic it is crated
-# 7. Find Matches Logic 
+# 7. Find Matches Logic
 @app.callback(
     Output('matches-output', 'children'),
     Input('find-matches-button', 'n_clicks'),
@@ -890,6 +979,111 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     ])
 
 
+# 7.5 Locations Filter Callback
+@app.callback(
+    Output('locations-list-output', 'children'),
+    Input('apply-location-filters', 'n_clicks'),
+    State('filter-location-type', 'value'),
+    State('filter-environment', 'value'),
+    State('filter-zipcode', 'value'),
+    prevent_initial_call=False
+)
+def filter_locations(n_clicks, location_type, environment, zipcode):
+    """Filter and display locations based on user selection"""
+
+    # Get all locations
+    locations_data = LOC_MGR.get_all_locations_data()
+
+    if not locations_data:
+        return dbc.Alert("No locations available.", color="info")
+
+    df = pd.DataFrame(locations_data)
+
+    # Apply filters
+    filtered_df = df.copy()
+
+    # Filter by location type
+    if location_type != "all":
+        type_map = {
+            "dog_park": "DOG_PARK",
+            "restaurant": "RESTAURANT",
+            "groomer": "GROOMER",
+            "walking_path": "WALKING_PATH",
+            "cafe": "CAFE"
+        }
+        column = type_map.get(location_type)
+        if column and column in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df[column] == '1']
+
+    # Filter by environment
+    if environment != "all":
+        env_column = "INDOOR" if environment == "indoor" else "OUTDOOR"
+        if env_column in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df[env_column] == '1']
+
+    # Filter by ZIP code
+    if zipcode and zipcode.strip():
+        if 'ZIP_CODE' in filtered_df.columns:
+            filtered_df = filtered_df[filtered_df['ZIP_CODE'].astype(str).str.contains(zipcode.strip(), na=False)]
+
+    if filtered_df.empty:
+        return dbc.Alert("No locations match your filters. Try adjusting them!", color="warning")
+
+    # Create location cards
+    location_cards = []
+    for idx, row in filtered_df.iterrows():
+        # Get amenities
+        amenities = []
+        if row.get('DOG_PARK') == '1':
+            amenities.append("🏞️ Dog Park")
+        if row.get('RESTAURANT') == '1':
+            amenities.append("🍽️ Restaurant")
+        if row.get('GROOMER') == '1':
+            amenities.append("✂️ Groomer")
+        if row.get('WALKING_PATH') == '1':
+            amenities.append("🚶 Walking Path")
+        if row.get('CAFE') == '1':
+            amenities.append("☕ Cafe")
+
+        # Environment badges
+        env_badges = []
+        if row.get('INDOOR') == '1':
+            env_badges.append(dbc.Badge("🏠 Indoor", color="info", className="me-2"))
+        if row.get('OUTDOOR') == '1':
+            env_badges.append(dbc.Badge("🌳 Outdoor", color="success", className="me-2"))
+
+        card = dbc.Card(dbc.CardBody([
+            dbc.Row([
+                dbc.Col([
+                    html.H5(row.get('NAME_LOC', 'Unknown Location'), className="card-title"),
+                    html.P([
+                        html.Strong("📍 Address: "),
+                        row.get('ADDRESS', 'N/A')
+                    ], className="mb-2"),
+                    html.P([
+                        html.Strong("📮 ZIP Code: "),
+                        row.get('ZIP_CODE', 'N/A')
+                    ], className="mb-2"),
+                ], md=6),
+                dbc.Col([
+                    html.Div([
+                        html.Strong("Amenities:", className="d-block mb-2"),
+                        html.Ul([html.Li(amenity) for amenity in amenities]) if amenities else html.P(
+                            "No specific amenities listed", className="text-muted")
+                    ]),
+                    html.Div(env_badges, className="mt-2")
+                ], md=6),
+            ])
+        ]), className="shadow-sm mb-3")
+
+        location_cards.append(card)
+
+    return html.Div([
+        html.H4(f"📍 Found {len(filtered_df)} Location(s)", className="mb-3"),
+        *location_cards
+    ])
+
+
 # 8. Dynamic Navlink Click Handler
 @app.callback(
     Output('state-store', 'data', allow_duplicate=True),
@@ -920,8 +1114,6 @@ def handle_nav_click(*args):
                 'nav-playdates': 'playdates', 'nav-locations': 'locations', 'nav-profile': 'profile'}
 
     return page_map.get(trigger_id, dash.no_update)
-
-
 
 
 if __name__ == '__main__':
