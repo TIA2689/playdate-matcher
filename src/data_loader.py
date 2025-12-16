@@ -87,7 +87,7 @@ class PetManager(DatabaseManager):
         return Pet(result[0]) if result else None
 
     def find_matches(self, user_pet: Pet, behavior: str = None, size: str = None, age_min: float = None,
-                     age_max: float = None) -> List[Dict]:
+                     age_max: float = None, min_score: int = 80) -> List[Dict]:
         """Use SQL filters to find compatible pets, followed by a compatibility score."""
 
         query = "SELECT * FROM pets WHERE S_NO != ?"
@@ -115,10 +115,13 @@ class PetManager(DatabaseManager):
         for data in filtered_results:
             other_pet = Pet(data)
             score = user_pet.calculate_compatibility(other_pet)
-            matches.append({
-                'pet': other_pet,
-                'score': score
-            })
+
+            # 🔥 Only include pets with score >= min_score
+            if score >= min_score:
+                matches.append({
+                    'pet': other_pet,
+                    'score': score
+                })
 
         matches.sort(key=lambda x: x['score'], reverse=True)
         return matches
