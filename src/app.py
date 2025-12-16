@@ -346,18 +346,49 @@ def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
         html.P("Behavior: {}".format(user_pet.behavior)),
     ]), color="info", outline=True, className="mb-4")
 
-    # Filter section
+    # Filter section - GÜNCELLENMIŞ KISIM
     filter_section = html.Div([
         html.H3("🎛️ Advanced Filters"),
         dbc.Row([
-            dbc.Col(dcc.Dropdown(id="filter-behavior", options=["All", "Friendly", "Not Friendly"], value="All",
-                                 placeholder="Behavior"), md=3),
-            dbc.Col(dcc.Dropdown(id="filter-size", options=["All", "small", "medium", "large"], value="All",
-                                 placeholder="Size"), md=3),
-            dbc.Col(dbc.Input(id="filter-min-age", type="number", value=0.0, min=0.0, max=15.0, placeholder="Min Age"),
-                    md=3),
-            dbc.Col(dbc.Input(id="filter-max-age", type="number", value=15.0, min=0.0, max=15.0, placeholder="Max Age"),
-                    md=3),
+            dbc.Col(dcc.Dropdown(
+                id="filter-behavior",
+                options=["All", "Friendly", "Not Friendly"],
+                value="All",
+                placeholder="Behavior"
+            ), md=2),
+            dbc.Col(dcc.Dropdown(
+                id="filter-size",
+                options=["All", "small", "medium", "large"],
+                value="All",
+                placeholder="Size"
+            ), md=2),
+            dbc.Col(dbc.Input(
+                id="filter-min-age",
+                type="number",
+                value=0.0,
+                min=0.0,
+                max=15.0,
+                placeholder="Min Age"
+            ), md=2),
+            dbc.Col(dbc.Input(
+                id="filter-max-age",
+                type="number",
+                value=15.0,
+                min=0.0,
+                max=15.0,
+                placeholder="Max Age"
+            ), md=2),
+            dbc.Col(dcc.Dropdown(
+                id="filter-min-score",
+                options=[
+                    {"label": "All Matches (0+)", "value": 0},
+                    {"label": "Good (60+)", "value": 60},
+                    {"label": "Great (80+)", "value": 80},
+                    {"label": "Excellent (90+)", "value": 90}
+                ],
+                value=80,
+                placeholder="Min Score"
+            ), md=3),
         ], className="mb-4"),
         dbc.Button("🔍 Find Matches", id="find-matches-button", color="primary", className="w-100 mb-4"),
     ])
@@ -369,9 +400,8 @@ def find_matches_content(user_data: Dict[str, Any], store_data: Dict[str, Any]):
         dcc.Loading(id="loading-matches", children=html.Div(id="matches-output"))
     ])
 
-
 def home_content(store_data: Dict[str, Any]):
-    # getting data from statistics,
+    # getting data from statistics
     pets_data = PET_MGR.get_all_pets_data()
     locations_data = LOC_MGR.get_all_locations_data()
 
@@ -380,7 +410,7 @@ def home_content(store_data: Dict[str, Any]):
 
     total_pets = len(pets_df) if not pets_df.empty else 0
     friendly_pets = len(pets_df[pets_df['PET_BEHAVIOUR'] == 'Friendly']) if not pets_df.empty else 0
-    dog_parks = len(locations_df[locations_df['DOG_PARK'] == '1']) if not locations_df.empty else 0
+    dog_parks = len(locations_df[locations_df['DOG_PARK'] == 1]) if not locations_df.empty else 0
     my_favorites = len(store_data.get('favorites', []))
 
     stats_cards = dbc.Row([
@@ -394,8 +424,51 @@ def home_content(store_data: Dict[str, Any]):
                 md=3),
     ], className="mb-4")
 
-    return html.Div([html.H1("🐾 Dashboard", className="main-header"), stats_cards,
-                     html.P("... Charts and Quick Actions Go Here ...")])
+    # Welcome section
+    welcome_section = dbc.Card(dbc.CardBody([
+        html.H3("🐾 Welcome to Pawsome Playdates!", className="text-center mb-4"),
+        html.P(
+            "Let's find you and your dog the perfect playdate! Discover compatible furry friends in your neighborhood "
+            "and explore pet-friendly locations where you can enjoy quality time together.",
+            className="text-center lead mb-4"
+        ),
+        dbc.Row([
+            dbc.Col(
+                dbc.Card(dbc.CardBody([
+                    html.H5("🐕 Find Matches", className="card-title text-center"),
+                    html.P(
+                        "Browse through our community of dogs and find the perfect playdate match based on size, "
+                        "age, behavior, and compatibility.",
+                        className="text-center"
+                    ),
+                    dbc.Button("Start Matching", id="quick-action-matches", color="primary",
+                              className="w-100 mt-2", n_clicks=0)
+                ]), className="h-100"),
+                md=6,
+                className="mb-3"
+            ),
+            dbc.Col(
+                dbc.Card(dbc.CardBody([
+                    html.H5("📍 Explore Locations", className="card-title text-center"),
+                    html.P(
+                        "Check out dog parks, pet-friendly restaurants, cafes, and other locations where you and "
+                        "your furry friend can have fun together!",
+                        className="text-center"
+                    ),
+                    dbc.Button("Browse Locations", id="quick-action-locations", color="success",
+                              className="w-100 mt-2", n_clicks=0)
+                ]), className="h-100"),
+                md=6,
+                className="mb-3"
+            ),
+        ])
+    ]), className="mb-4", color="light")
+
+    return html.Div([
+        html.H1("🐾 Dashboard", className="main-header"),
+        stats_cards,
+        welcome_section
+    ])
 
 
 def content_placeholder(title: str):
@@ -1110,7 +1183,6 @@ def render_app_content(store_data):
         return content_placeholder("Page Not Found")
 
 
-# 7. for matches logic it is crated
 # 7. Find Matches Logic
 @app.callback(
     Output('matches-output', 'children'),
@@ -1120,9 +1192,10 @@ def render_app_content(store_data):
     State('filter-size', 'value'),
     State('filter-min-age', 'value'),
     State('filter-max-age', 'value'),
+    State('filter-min-score', 'value'),  # 🔥 YENİ PARAMETRE
     prevent_initial_call=True
 )
-def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
+def update_matches(n_clicks, store_data, behavior, size, min_age, max_age, min_score):
     if n_clicks is None:
         return html.Div()
 
@@ -1132,16 +1205,19 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
     if not user_pet:
         return dbc.Alert("No pet found for your account.", color="warning")
 
+
     matches = PET_MGR.find_matches(
         user_pet=user_pet,
         behavior=behavior,
         size=size,
         age_min=float(min_age) if min_age is not None else None,
-        age_max=float(max_age) if max_age is not None else None
+        age_max=float(max_age) if max_age is not None else None,
+        min_score=int(min_score) if min_score is not None else 80
     )
 
     if not matches:
-        return dbc.Alert("No pets found matching your criteria!", color="info")
+        score_text = f"score {min_score}+" if min_score else "your criteria"
+        return dbc.Alert(f"No pets found matching {score_text}. Try adjusting your filters!", color="info")
 
     match_cards = []
     for i, match in enumerate(matches, 1):
@@ -1176,11 +1252,11 @@ def update_matches(n_clicks, store_data, behavior, size, min_age, max_age):
         ]), className="shadow-sm mb-3")
         match_cards.append(card)
 
+    score_text = f" (Score {min_score}+)" if min_score else ""
     return html.Div([
-        html.H3("🎉 Found {} Matches!".format(len(matches))),
+        html.H3(f"🎉 Found {len(matches)} High-Quality Matches!{score_text}"),
         *match_cards
     ])
-
 
 # 7.5 Locations Filter Callback
 @app.callback(
@@ -1202,11 +1278,15 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
 
     df = pd.DataFrame(locations_data)
 
+    # 🔧 FIX: Clean ZIP_CODE - remove quotes if they exist
+    if 'ZIP_CODE' in df.columns:
+        df['ZIP_CODE'] = df['ZIP_CODE'].astype(str).str.replace('"', '').str.strip()
+
     # Apply filters
     filtered_df = df.copy()
 
     # Filter by location type
-    if location_type != "all":
+    if location_type and location_type != "all":
         type_map = {
             "dog_park": "DOG_PARK",
             "restaurant": "RESTAURANT",
@@ -1215,19 +1295,27 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
             "cafe": "CAFE"
         }
         column = type_map.get(location_type)
+
         if column and column in filtered_df.columns:
-            filtered_df = filtered_df[filtered_df[column] == '1']
+            filtered_df[column] = filtered_df[column].fillna(0)
+            filtered_df = filtered_df[filtered_df[column] == 1]
+            print(f"✅ Filtered by {column}, remaining: {len(filtered_df)} locations")
 
     # Filter by environment
-    if environment != "all":
+    if environment and environment != "all":
         env_column = "INDOOR" if environment == "indoor" else "OUTDOOR"
+
         if env_column in filtered_df.columns:
-            filtered_df = filtered_df[filtered_df[env_column] == '1']
+            filtered_df[env_column] = filtered_df[env_column].fillna(0)
+            filtered_df = filtered_df[filtered_df[env_column] == 1]
+            print(f"✅ Filtered by {env_column}, remaining: {len(filtered_df)} locations")
 
     # Filter by ZIP code
     if zipcode and zipcode.strip():
         if 'ZIP_CODE' in filtered_df.columns:
-            filtered_df = filtered_df[filtered_df['ZIP_CODE'].astype(str).str.contains(zipcode.strip(), na=False)]
+            zipcode_str = str(zipcode).strip()
+            filtered_df = filtered_df[filtered_df['ZIP_CODE'].str.contains(zipcode_str, na=False, case=False)]
+            print(f"✅ Filtered by ZIP {zipcode_str}, remaining: {len(filtered_df)} locations")
 
     if filtered_df.empty:
         return dbc.Alert("No locations match your filters. Try adjusting them!", color="warning")
@@ -1237,23 +1325,30 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
     for idx, row in filtered_df.iterrows():
         # Get amenities
         amenities = []
-        if row.get('DOG_PARK') == '1':
+        if row.get('DOG_PARK', 0) == 1:
             amenities.append("🏞️ Dog Park")
-        if row.get('RESTAURANT') == '1':
+        if row.get('RESTAURANT', 0) == 1:
             amenities.append("🍽️ Restaurant")
-        if row.get('GROOMER') == '1':
+        if row.get('GROOMER', 0) == 1:
             amenities.append("✂️ Groomer")
-        if row.get('WALKING_PATH') == '1':
+        if row.get('WALKING_PATH', 0) == 1:
             amenities.append("🚶 Walking Path")
-        if row.get('CAFE') == '1':
+        if row.get('CAFE', 0) == 1:
             amenities.append("☕ Cafe")
 
         # Environment badges
         env_badges = []
-        if row.get('INDOOR') == '1':
+        if row.get('INDOOR', 0) == 1:
             env_badges.append(dbc.Badge("🏠 Indoor", color="info", className="me-2"))
-        if row.get('OUTDOOR') == '1':
+        if row.get('OUTDOOR', 0) == 1:
             env_badges.append(dbc.Badge("🌳 Outdoor", color="success", className="me-2"))
+
+        # 🔧 FIX: Clean ZIP_CODE display - no int() conversion needed
+        zip_display = row.get('ZIP_CODE', 'N/A')
+        if pd.notna(zip_display):
+            zip_display = str(zip_display).strip()
+        else:
+            zip_display = 'N/A'
 
         card = dbc.Card(dbc.CardBody([
             dbc.Row([
@@ -1265,7 +1360,7 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
                     ], className="mb-2"),
                     html.P([
                         html.Strong("📮 ZIP Code: "),
-                        row.get('ZIP_CODE', 'N/A')
+                        zip_display
                     ], className="mb-2"),
                 ], md=6),
                 dbc.Col([
@@ -1274,7 +1369,8 @@ def filter_locations(n_clicks, location_type, environment, zipcode):
                         html.Ul([html.Li(amenity) for amenity in amenities]) if amenities else html.P(
                             "No specific amenities listed", className="text-muted")
                     ]),
-                    html.Div(env_badges, className="mt-2")
+                    html.Div(env_badges, className="mt-2") if env_badges else html.P("Environment not specified",
+                                                                                     className="text-muted small")
                 ], md=6),
             ])
         ]), className="shadow-sm mb-3")
@@ -1442,6 +1538,31 @@ def schedule_from_favorites(n_clicks_list, store_data):
 
     return store_data
 
+
+# Quick Action Buttons from Home Page
+@app.callback(
+    Output('state-store', 'data', allow_duplicate=True),
+    Input('quick-action-matches', 'n_clicks'),
+    Input('quick-action-locations', 'n_clicks'),
+    State('state-store', 'data'),
+    prevent_initial_call=True
+)
+def handle_quick_actions(matches_clicks, locations_clicks, store_data):
+    """Handle quick action buttons from home page"""
+    ctx = callback_context
+    if not ctx.triggered:
+        return dash.no_update
+
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+
+    if button_id == 'quick-action-matches':
+        store_data['current_page'] = 'matches'
+        print("🐕 Navigating to matches page")
+    elif button_id == 'quick-action-locations':
+        store_data['current_page'] = 'locations'
+        print("📍 Navigating to locations page")
+
+    return store_data
 
 @app.callback(
     Output('hidden-link-click', 'children'),
